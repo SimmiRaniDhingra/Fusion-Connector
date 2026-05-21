@@ -1,0 +1,62 @@
+spring:
+  application:
+    name: admin-portal-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/adminportal}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    change-log: classpath:liquibase/changelogs/db.changelog-master.xml
+
+server:
+  port: 8080
+
+fusion:
+  security:
+    enabled: true
+    authorization:
+      secret:
+        name: ${AUTH_SECRET_NAME}
+        key: fusionAuthorizationServiceUrl
+    cache:
+      enabled: true
+      ttl-minutes: 10
+
+jwt:
+  secret: ${JWT_SECRET}
+  org-token-expiry-hours: 24
+  session-token-expiry-hours: 1
+
+logging:
+  level:
+    com.foxit.fusion: INFO
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+aws:
+  region: ${AWS_DEFAULT_REGION:us-east-1}
+  endpoint-url: ${AWS_ENDPOINT_URL:}
+  access-key-id: ${AWS_ACCESS_KEY_ID:}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY:}

@@ -1,0 +1,61 @@
+# ── Java / Spring Boot ───────────────────────────────────────────
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+target/
+build/
+out/
+.gradle/
+*.gradle
+gradle-wrapper.jar
+.mvn/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+*.launch
+
+# ── Node / Next.js ───────────────────────────────────────────────
+node_modules/
+.next/
+.turbo/
+dist/
+.cache/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Environment / Secrets ────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+*.env
+
+# Docker volumes / local state
+docker-volumes/
+postgres-data/
+redis-data/
+
+# ── OS ───────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs ─────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Compiled assets ──────────────────────────────────────────────
+*.min.js
+*.min.css

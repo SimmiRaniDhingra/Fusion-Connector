@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/adminportal
+    username: postgres
+    password: postgres
+  data:
+    redis:
+      url: redis://localhost:6379
+
+fusion:
+  security:
+    enabled: false
+
+jwt:
+  secret: local-dev-secret-change-in-production
+
+aws:
+  endpoint-url: http://localhost:4566
+  access-key-id: test
+  secret-access-key: test
+  region: us-east-1
+
+springdoc:
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    com.foxit.fusion: DEBUG
+    org.springframework.security: DEBUG

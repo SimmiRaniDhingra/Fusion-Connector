@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fusion IMS — DB Schema</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #0E0C36 0%, #541C59 60%, #0E0C36 100%);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo {
+      width: 38px; height: 38px; border-radius: 9px;
+      background: #FF5F00;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 17px; color: #fff; flex-shrink: 0;
+    }
+    .header-text h1 { font-size: 17px; font-weight: 700; color: #fff; }
+    .header-text p  { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+    .header-badges  { margin-left: auto; display: flex; gap: 8px; }
+    .chip {
+      padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+
+    /* ── Stats bar ── */
+    .stats {
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 28px;
+      display: flex;
+      gap: 32px;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .stat strong { color: #0f172a; font-size: 15px; font-weight: 700; margin-right: 4px; }
+
+    /* ── Controls ── */
+    .controls {
+      position: fixed;
+      top: 100px; right: 20px;
+      display: flex; flex-direction: column; gap: 6px;
+      z-index: 100;
+    }
+    .ctrl-btn {
+      width: 36px; height: 36px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      color: #475569;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .ctrl-btn:hover { background: #f1f5f9; border-color: #FF5F00; color: #FF5F00; }
+
+    /* ── Diagram container ── */
+    .diagram-wrap {
+      overflow: hidden;
+      width: 100vw;
+      height: calc(100vh - 108px);
+      cursor: grab;
+      background:
+        radial-gradient(circle, #e2e8f0 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-color: #f8fafc;
+    }
+    .diagram-wrap.grabbing { cursor: grabbing; }
+
+    .diagram-inner {
+      display: inline-block;
+      transform-origin: 0 0;
+      padding: 40px;
+    }
+
+    /* ── Mermaid overrides ── */
+    .mermaid svg {
+      max-width: none !important;
+    }
+
+    /* ── Legend ── */
+    .legend {
+      position: fixed;
+      bottom: 20px; right: 20px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      z-index: 100;
+      min-width: 180px;
+    }
+    .legend h4 {
+      font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      color: #94a3b8; margin-bottom: 10px;
+    }
+    .leg-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11px; color: #64748b; margin-bottom: 6px;
+    }
+    .leg-line { height: 2px; width: 24px; border-radius: 2px; flex-shrink: 0; }
+
+    /* hint */
+    .hint {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.7); color: #fff;
+      font-size: 11px; padding: 6px 14px; border-radius: 20px;
+      pointer-events: none; opacity: 1;
+      transition: opacity 1s;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">F</div>
+  <div class="header-text">
+    <h1>Fusion IMS — Database Schema Diagram</h1>
+    <p>PostgreSQL 15 · Liquibase migrations · Spring Boot 3 / Hibernate 6</p>
+  </div>
+  <div class="header-badges">
+    <span class="chip" style="background:rgba(255,95,0,0.15);color:#FF5F00;">11 tables</span>
+    <span class="chip" style="background:rgba(59,130,246,0.15);color:#3b82f6;">10 FK links</span>
+    <span class="chip" style="background:rgba(234,179,8,0.15);color:#ca8a04;">4 JSONB cols</span>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats">
+  <span><strong>tenants</strong> Multi-tenant root</span>
+  <span><strong>api_keys</strong> Argon2id hashed keys</span>
+  <span><strong>orgs</strong> Customer orgs</span>
+  <span><strong>admin_users</strong> IAM assignments</span>
+  <span><strong>role_maps</strong> Global role mapping</span>
+  <span><strong>org_role_overrides</strong> Per-org overrides</span>
+  <span><strong>connector_catalog</strong> 24 CRMs</span>
+  <span><strong>org_connectors</strong> Enabled connectors</span>
+  <span><strong>field_maps</strong> Field map headers</span>
+  <span><strong>field_map_versions</strong> Versioned entries</span>
+  <span><strong>audit_entries</strong> Immutable log</span>
+</div>
+
+<!-- Zoom controls -->
+<div class="controls">
+  <div class="ctrl-btn" id="zoomIn"  title="Zoom in">+</div>
+  <div class="ctrl-btn" id="zoomOut" title="Zoom out">−</div>
+  <div class="ctrl-btn" id="zoomReset" title="Reset" style="font-size:12px">⟲</div>
+</div>
+
+<!-- Diagram -->
+<div class="diagram-wrap" id="wrap">
+  <div class="diagram-inner" id="inner">
+    <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor":        "#ffffff",
+    "primaryTextColor":    "#1e293b",
+    "primaryBorderColor":  "#94a3b8",
+    "lineColor":           "#FF5F00",
+    "secondaryColor":      "#f1f5f9",
+    "tertiaryColor":       "#f8fafc",
+    "edgeLabelBackground": "#fff",
+    "fontFamily":          "Segoe UI, system-ui, sans-serif",
+    "fontSize":            "13px",
+    "attributeBackgroundColorEven": "#f8fafc",
+    "attributeBackgroundColorOdd":  "#ffffff"
+  },
+  "er": { "diagramPadding": 40, "layoutDirection": "TB", "minEntityWidth": 200, "minEntityHeight": 40, "entityPadding": 15, "useMaxWidth": false }
+}}%%
+
+erDiagram
+
+    TENANTS {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR name "NOT NULL"
+        VARCHAR contact_email "NOT NULL"
+        VARCHAR webhook_url "nullable"
+        TEXT webhook_secret_hash "nullable"
+        TEXT allowed_origins "JSON array"
+        TEXT allowed_crm_slugs "JSON array"
+        VARCHAR status "DEFAULT ACTIVE · IDX"
+        VARCHAR default_connection_mode "nullable"
+        VARCHAR owner_user_id "nullable"
+        TIMESTAMPTZ created_at "NOT NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+
+    API_KEYS {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        VARCHAR hash "Argon2id · NOT NULL"
+        VARCHAR prefix "first 16 chars · IDX"
+        TIMESTAMPTZ last_used_at "nullable"
+        TIMESTAMPTZ rotated_at "nullable"
+        TIMESTAMPTZ revoked_at "nullable · soft-delete"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+
+    ORGS {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        VARCHAR external_org_id "UNIQUE per tenant"
+        VARCHAR name "NOT NULL"
+        VARCHAR status "DEFAULT ACTIVE · IDX"
+        INTEGER connector_count "DEFAULT 0"
+        INTEGER active_user_connection_count "DEFAULT 0"
+        TIMESTAMPTZ created_at "NOT NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+
+    ADMIN_USERS {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        VARCHAR org_id FK "→ orgs.id · nullable · IDX"
+        VARCHAR email "NOT NULL · IDX"
+        VARCHAR external_user_id "nullable"
+        VARCHAR state "PENDING|ACTIVE|SUSPENDED|REVOKED · IDX"
+        VARCHAR role "TENANT_OWNER|TENANT_ADMIN|ORG_ADMIN"
+        VARCHAR invited_by "nullable"
+        TIMESTAMPTZ invited_at "NOT NULL"
+        TIMESTAMPTZ accepted_at "nullable"
+        TIMESTAMPTZ revoked_at "nullable"
+    }
+
+    ROLE_MAPS {
+        VARCHAR tenant_id PK "PK + FK → tenants.id (1:1)"
+        TEXT mappings_json "JSON map externalRole→imsRole"
+        VARCHAR default_role "DEFAULT ORG_USER"
+        BOOLEAN allow_org_admin_self_assign "DEFAULT false"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+
+    ORG_ROLE_OVERRIDES {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        VARCHAR org_id FK "→ orgs.id · UNIQUE(tenant_id,org_id)"
+        TEXT mappings_json "org-specific overrides"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+
+    AUDIT_ENTRIES {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR tenant_id "NOT NULL · IDX (no FK)"
+        VARCHAR actor_user_id "NOT NULL"
+        VARCHAR action "NOT NULL"
+        VARCHAR target_user_id "nullable"
+        VARCHAR org_id "nullable"
+        TIMESTAMPTZ created_at "NOT NULL · IDX DESC"
+    }
+
+    CONNECTOR_CATALOG {
+        VARCHAR id PK "PRIMARY KEY e.g. cc-01"
+        VARCHAR crm_slug "UNIQUE e.g. salesforce"
+        VARCHAR display_name "NOT NULL"
+        VARCHAR tier "Enterprise|Mid-Market|Specialist|Emerging · IDX"
+        VARCHAR auth_type "OAuth2|API Key"
+        JSONB enabled_objects "array of object types"
+        VARCHAR logo_url "nullable"
+        BOOLEAN is_active "DEFAULT true"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+
+    ORG_CONNECTORS {
+        VARCHAR id PK "PRIMARY KEY (UUID)"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        VARCHAR org_id FK "→ orgs.id · UNIQUE(org_id,crm_slug)"
+        VARCHAR connector_id FK "→ connector_catalog.id"
+        VARCHAR crm_slug "denormalised for fast lookup"
+        VARCHAR connection_mode "ORG_LEVEL | USER_LEVEL"
+        VARCHAR status "PENDING_AUTH|ACTIVE|DISCONNECTED|ERROR · IDX"
+        JSONB enabled_objects "subset of catalog objects"
+        TEXT merge_link_token "short-lived · cleared after exchange"
+        TEXT account_token "encrypted Merge account token"
+        TIMESTAMPTZ last_synced_at "nullable"
+        TEXT error_message "nullable"
+        TIMESTAMPTZ created_at "NOT NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+
+    FIELD_MAPS {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        VARCHAR org_id FK "→ orgs.id · IDX"
+        VARCHAR connector_id FK "→ org_connectors.id · UNIQUE(org_id,connector_id)"
+        INTEGER current_version "DEFAULT 1"
+        TIMESTAMPTZ created_at "NOT NULL"
+        TIMESTAMPTZ updated_at "NOT NULL"
+    }
+
+    FIELD_MAP_VERSIONS {
+        VARCHAR id PK "PRIMARY KEY"
+        VARCHAR field_map_id FK "→ field_maps.id · IDX"
+        VARCHAR tenant_id FK "→ tenants.id · IDX"
+        INTEGER version "UNIQUE(field_map_id,version)"
+        JSONB entries "array of field mapping objects"
+        VARCHAR created_by "actorUserId"
+        TEXT change_note "nullable"
+        BOOLEAN is_active "current live version · IDX"
+        TIMESTAMPTZ created_at "NOT NULL"
+    }
+
+    TENANTS            ||--o{ API_KEYS            : "has keys"
+    TENANTS            ||--o{ ORGS                : "owns"
+    TENANTS            ||--o{ ADMIN_USERS         : "has admins"
+    TENANTS            ||--|| ROLE_MAPS           : "has role map"
+    TENANTS            ||--o{ ORG_ROLE_OVERRIDES  : "has overrides"
+    TENANTS            ||--o{ ORG_CONNECTORS      : "scopes"
+    TENANTS            ||--o{ FIELD_MAPS          : "scopes"
+    TENANTS            ||--o{ FIELD_MAP_VERSIONS  : "scopes"
+    ORGS               ||--o{ ADMIN_USERS         : "has org admins"
+    ORGS               ||--o{ ORG_ROLE_OVERRIDES  : "overridden by"
+    ORGS               ||--o{ ORG_CONNECTORS      : "enables"
+    ORGS               ||--o{ FIELD_MAPS          : "has field maps"
+    CONNECTOR_CATALOG  ||--o{ ORG_CONNECTORS      : "instantiated as"
+    ORG_CONNECTORS     ||--o{ FIELD_MAPS          : "mapped by"
+    FIELD_MAPS         ||--o{ FIELD_MAP_VERSIONS  : "versioned into"
+    </div>
+  </div>
+</div>
+
+<!-- Legend -->
+<div class="legend">
+  <h4>Notation</h4>
+  <div class="leg-row">
+    <div class="leg-line" style="background:#FF5F00"></div>
+    FK relationship
+  </div>
+  <div class="leg-row">
+    <span style="font-size:13px">||</span>&nbsp; exactly one
+  </div>
+  <div class="leg-row">
+    <span style="font-size:13px">o{</span>&nbsp; zero or many
+  </div>
+  <div style="border-top:1px solid #e2e8f0;margin:8px 0;padding-top:8px">
+    <div class="leg-row">🖱 Scroll to zoom</div>
+    <div class="leg-row">✋ Drag to pan</div>
+  </div>
+</div>
+
+<div class="hint" id="hint">🖱 Scroll to zoom · Drag to pan</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    securityLevel: 'loose',
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#ffffff',
+      primaryTextColor: '#1e293b',
+      primaryBorderColor: '#94a3b8',
+      lineColor: '#FF5F00',
+      secondaryColor: '#f1f5f9',
+      tertiaryColor: '#f8fafc',
+      fontFamily: 'Segoe UI, system-ui, sans-serif',
+      fontSize: '13px',
+      attributeBackgroundColorEven: '#f8fafc',
+      attributeBackgroundColorOdd: '#ffffff',
+    },
+    er: {
+      diagramPadding: 40,
+      layoutDirection: 'TB',
+      minEntityWidth: 200,
+      minEntityHeight: 40,
+      entityPadding: 15,
+      useMaxWidth: false,
+    },
+  });
+
+  // ── Pan & Zoom ────────────────────────────────────────────────────────────
+  const wrap  = document.getElementById('wrap');
+  const inner = document.getElementById('inner');
+
+  let scale = 0.75;
+  let tx = 20, ty = 20;
+  let dragging = false;
+  let startX, startY, startTx, startTy;
+
+  function applyTransform() {
+    inner.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+  }
+  applyTransform();
+
+  wrap.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.08 : 0.08;
+    scale = Math.min(Math.max(0.2, scale + delta), 3);
+    applyTransform();
+  }, { passive: false });
+
+  wrap.addEventListener('mousedown', e => {
+    dragging = true;
+    wrap.classList.add('grabbing');
+    startX = e.clientX; startY = e.clientY;
+    startTx = tx; startTy = ty;
+  });
+
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    tx = startTx + (e.clientX - startX);
+    ty = startTy + (e.clientY - startY);
+    applyTransform();
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+    wrap.classList.remove('grabbing');
+  });
+
+  // Zoom buttons
+  document.getElementById('zoomIn').onclick    = () => { scale = Math.min(3, scale + 0.15); applyTransform(); };
+  document.getElementById('zoomOut').onclick   = () => { scale = Math.max(0.2, scale - 0.15); applyTransform(); };
+  document.getElementById('zoomReset').onclick = () => { scale = 0.75; tx = 20; ty = 20; applyTransform(); };
+
+  // Hide hint after 4s
+  setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 4000);
+</script>
+</body>
+</html>

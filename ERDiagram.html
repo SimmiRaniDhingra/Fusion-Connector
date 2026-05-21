@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FusionIMS — Entity Relationship Diagram</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #F0F4F8;
+      color: #1E293B;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    header {
+      background: #1E293B;
+      color: #fff;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    }
+    header .logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg,#3B82F6,#8B5CF6);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: .3px; }
+    header p  { font-size: .8rem; color: #94A3B8; margin-top: 2px; }
+
+    /* ── Legend ──────────────────────────────────────────────────── */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 28px;
+      padding: 14px 40px;
+      background: #fff;
+      border-bottom: 1px solid #E2E8F0;
+      font-size: .8rem;
+      color: #475569;
+    }
+    .legend-group { font-weight: 700; color: #1E293B; margin-right: 4px; }
+    .leg { display: flex; align-items: center; gap: 6px; }
+    .dot {
+      width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+    }
+    .dot-identity  { background: #3B82F6; }
+    .dot-connector { background: #10B981; }
+    .dot-fieldmap  { background: #8B5CF6; }
+    .dot-document  { background: #F59E0B; }
+    .dot-webhook   { background: #EF4444; }
+
+    .rel-key {
+      display: flex; align-items: center; gap: 20px;
+      border-left: 1px solid #E2E8F0;
+      padding-left: 20px;
+      margin-left: 8px;
+    }
+    .rel-key .leg { font-family: monospace; font-size: .78rem; background: #F1F5F9; padding: 2px 8px; border-radius: 4px; }
+
+    /* ── Diagram Container ───────────────────────────────────────── */
+    .diagram-wrapper {
+      padding: 32px 40px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .diagram-card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+      padding: 32px;
+      width: 100%;
+      max-width: 1400px;
+      overflow-x: auto;
+    }
+
+    .diagram-card .mermaid {
+      min-width: 900px;
+    }
+
+    /* ── Domain table ────────────────────────────────────────────── */
+    .domain-table {
+      margin-top: 32px;
+      width: 100%;
+      max-width: 1400px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .domain-table h2 {
+      font-size: .95rem;
+      font-weight: 700;
+      color: #1E293B;
+      padding: 18px 24px 14px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .dt-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+    }
+    .dt-col {
+      padding: 16px 20px;
+      border-right: 1px solid #F1F5F9;
+    }
+    .dt-col:last-child { border-right: none; }
+    .dt-col-head {
+      font-size: .75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dt-col-head .dot { width: 10px; height: 10px; }
+    .dt-table-name {
+      font-family: monospace;
+      font-size: .8rem;
+      color: #334155;
+      padding: 4px 0;
+      border-bottom: 1px dashed #F1F5F9;
+    }
+    .dt-table-name:last-child { border-bottom: none; }
+
+    /* Mermaid theme override */
+    .mermaid svg { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">🗄</div>
+  <div>
+    <h1>FusionIMS — Entity Relationship Diagram</h1>
+    <p>16 tables · 5 domains · Multi-tenant PostgreSQL schema</p>
+  </div>
+</header>
+
+<!-- ── Legend ───────────────────────────────────────────────────── -->
+<div class="legend">
+  <span class="legend-group">Domains:</span>
+  <div class="leg"><div class="dot dot-identity"></div> Identity &amp; Auth</div>
+  <div class="leg"><div class="dot dot-connector"></div> Connectors</div>
+  <div class="leg"><div class="dot dot-fieldmap"></div> Field Maps</div>
+  <div class="leg"><div class="dot dot-document"></div> Documents</div>
+  <div class="leg"><div class="dot dot-webhook"></div> Webhooks</div>
+
+  <div class="rel-key">
+    <span class="legend-group">Cardinality:</span>
+    <div class="leg">||--||&nbsp; one-to-one</div>
+    <div class="leg">||--o{&nbsp; one-to-many</div>
+    <div class="leg">}o--o{&nbsp; many-to-many</div>
+  </div>
+</div>
+
+<!-- ── Diagram ───────────────────────────────────────────────────── -->
+<div class="diagram-wrapper">
+  <div class="diagram-card">
+    <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor":        "#EFF6FF",
+    "primaryBorderColor":  "#3B82F6",
+    "primaryTextColor":    "#1E293B",
+    "lineColor":           "#64748B",
+    "edgeLabelBackground": "#F8FAFC",
+    "fontSize":            "14px"
+  },
+  "er": { "diagramPadding": 30, "layoutDirection": "TB", "minEntityWidth": 120, "minEntityHeight": 40, "entityPadding": 16, "useMaxWidth": true }
+} }%%
+erDiagram
+
+    %% ── Identity & Auth ──────────────────────────────────────────
+    TENANTS ||--o{ API_KEYS          : "issues"
+    TENANTS ||--o{ TENANT_ADMINS     : "has"
+    TENANTS ||--o{ ORGS              : "owns"
+    TENANTS ||--|| ROLE_MAPS         : "configures"
+    TENANTS ||--o{ ASSIGNMENT_AUDITS : "logs"
+    TENANTS ||--o{ WEBHOOK_DELIVERIES: "dispatches"
+
+    %% ── Orgs ────────────────────────────────────────────────────
+    ORGS    ||--o{ ORG_ADMINS        : "has"
+    ORGS    ||--o{ ORG_CONNECTORS    : "enables"
+    ORGS    ||--o{ FIELD_MAPS        : "owns"
+    ORGS    ||--o{ USER_CONNECTIONS  : "contains"
+    ORGS    ||--o{ STORED_MANIFESTS  : "stores"
+    ORGS    ||--o{ RESOLVE_AUDITS    : "generates"
+
+    %% ── Connectors ──────────────────────────────────────────────
+    CONNECTOR_CATALOG ||--o{ ORG_CONNECTORS   : "instantiated as"
+    CONNECTOR_CATALOG ||--o{ USER_CONNECTIONS : "connected via"
+    ORG_CONNECTORS    ||--o{ SYNC_JOBS        : "triggers"
+    ORG_CONNECTORS    ||--o{ FIELD_MAPS       : "has"
+
+    %% ── Field Maps ──────────────────────────────────────────────
+    FIELD_MAPS ||--o{ FIELD_MAP_VERSIONS : "versions"
+
+    %% ── Entity definitions ──────────────────────────────────────
+
+    TENANTS {
+        text    id                    PK
+        text    name
+        text    status
+        text    webhook_url
+        text    webhook_secret_hash
+        jsonb   allowed_origins
+        jsonb   allowed_crm_slugs
+        text    default_connection_mode
+        timestamp created_at
+    }
+
+    API_KEYS {
+        text    id         PK
+        text    tenant_id  FK
+        text    key_hash
+        text    prefix
+        timestamp last_used_at
+        timestamp revoked_at
+        timestamp created_at
+    }
+
+    TENANT_ADMINS {
+        text    id          PK
+        text    tenant_id   FK
+        text    email
+        text    external_user_id
+        text    state
+        text    invited_by
+        timestamp accepted_at
+    }
+
+    ORGS {
+        text    id              PK
+        text    tenant_id       FK
+        text    external_org_id
+        text    name
+        integer connector_count
+        integer active_user_connection_count
+        timestamp created_at
+    }
+
+    ORG_ADMINS {
+        text    id               PK
+        text    org_id           FK
+        text    tenant_id        FK
+        text    email
+        text    external_user_id
+        text    state
+        timestamp accepted_at
+    }
+
+    ROLE_MAPS {
+        text    tenant_id    PK
+        jsonb   mappings
+        text    default_role
+        boolean allow_org_admin_self_assign
+        timestamp updated_at
+    }
+
+    ASSIGNMENT_AUDITS {
+        text    id         PK
+        text    tenant_id
+        text    org_id
+        text    action
+        text    role
+        text    actor_external_user_id
+        text    target_external_user_id
+        timestamp created_at
+    }
+
+    CONNECTOR_CATALOG {
+        text    crm_slug   PK
+        text    crm_name
+        text    tier
+        boolean is_active
+        text    auth_type
+    }
+
+    ORG_CONNECTORS {
+        text    id              PK
+        text    org_id          FK
+        text    tenant_id       FK
+        text    crm_slug        FK
+        text    status
+        text    connection_mode
+        text    merge_linked_account_id
+        timestamp last_sync_at
+        timestamp connected_at
+    }
+
+    SYNC_JOBS {
+        text    id            PK
+        text    connector_id  FK
+        text    tenant_id     FK
+        text    status
+        text    triggered_by
+        timestamp started_at
+        timestamp completed_at
+    }
+
+    USER_CONNECTIONS {
+        text    id                          PK
+        text    ims_user_id
+        text    org_id                      FK
+        text    tenant_id                   FK
+        text    crm_slug                    FK
+        text    status
+        text    merge_linked_account_id
+        timestamp connected_at
+        timestamp revoked_at
+    }
+
+    FIELD_MAPS {
+        text    id                  PK
+        text    org_id              FK
+        text    tenant_id           FK
+        text    connector_id        FK
+        text    current_version_id
+        integer current_version_number
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    FIELD_MAP_VERSIONS {
+        text    id             PK
+        text    field_map_id   FK
+        text    tenant_id      FK
+        integer version_number
+        jsonb   entries
+        text    created_by
+        timestamp created_at
+    }
+
+    STORED_MANIFESTS {
+        text    id           PK
+        text    tenant_id    FK
+        text    org_id       FK
+        text    document_id
+        integer version
+        jsonb   schema
+        text    created_by
+        timestamp created_at
+    }
+
+    RESOLVE_AUDITS {
+        text    id               PK
+        text    tenant_id        FK
+        text    org_id           FK
+        text    connector_id
+        text    document_id
+        text    ims_user_id
+        integer fields_resolved
+        integer fields_total
+        text    status
+        timestamp created_at
+    }
+
+    WEBHOOK_DELIVERIES {
+        text    id           PK
+        text    tenant_id    FK
+        text    event_id
+        text    event_type
+        jsonb   payload
+        text    webhook_url
+        text    status
+        integer attempt_count
+        timestamp next_retry_at
+        timestamp delivered_at
+        timestamp created_at
+    }
+    </div>
+  </div>
+
+  <!-- ── Domain → Tables quick reference ───────────────────────── -->
+  <div class="domain-table">
+    <h2>Domain → Table Map</h2>
+    <div class="dt-grid">
+
+      <div class="dt-col">
+        <div class="dt-col-head"><div class="dot dot-identity"></div>Identity &amp; Auth</div>
+        <div class="dt-table-name">tenants</div>
+        <div class="dt-table-name">api_keys</div>
+        <div class="dt-table-name">tenant_admins</div>
+        <div class="dt-table-name">orgs</div>
+        <div class="dt-table-name">org_admins</div>
+        <div class="dt-table-name">role_maps</div>
+        <div class="dt-table-name">assignment_audits</div>
+      </div>
+
+      <div class="dt-col">
+        <div class="dt-col-head"><div class="dot dot-connector"></div>Connectors</div>
+        <div class="dt-table-name">connector_catalog</div>
+        <div class="dt-table-name">org_connectors</div>
+        <div class="dt-table-name">sync_jobs</div>
+        <div class="dt-table-name">user_connections</div>
+      </div>
+
+      <div class="dt-col">
+        <div class="dt-col-head"><div class="dot dot-fieldmap"></div>Field Maps</div>
+        <div class="dt-table-name">field_maps</div>
+        <div class="dt-table-name">field_map_versions</div>
+      </div>
+
+      <div class="dt-col">
+        <div class="dt-col-head"><div class="dot dot-document"></div>Documents</div>
+        <div class="dt-table-name">stored_manifests</div>
+        <div class="dt-table-name">resolve_audits</div>
+      </div>
+
+      <div class="dt-col">
+        <div class="dt-col-head"><div class="dot dot-webhook"></div>Webhooks</div>
+        <div class="dt-table-name">webhook_deliveries</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor:        '#EFF6FF',
+      primaryBorderColor:  '#3B82F6',
+      primaryTextColor:    '#1E293B',
+      lineColor:           '#64748B',
+      edgeLabelBackground: '#F8FAFC',
+      fontSize:            '14px'
+    },
+    er: {
+      diagramPadding:  30,
+      layoutDirection: 'TB',
+      minEntityWidth:  120,
+      minEntityHeight: 40,
+      entityPadding:   16,
+      useMaxWidth:     true
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:docs.merge.dev)",
+      "Bash(pnpm --version)",
+      "Bash(docker --version)",
+      "Bash(git --version)",
+      "Bash(corepack enable *)",
+      "Bash(corepack prepare *)",
+      "Bash(curl -fsSL https://get.pnpm.io/install.sh)",
+      "Bash(sh -)",
+      "Bash(pnpm install *)",
+      "Bash(pnpm approve-builds *)",
+      "Bash(pnpm --filter @fusion/ims-api add argon2 jose nanoid)",
+      "Bash(pnpm --filter @fusion/db build)",
+      "Bash(DATABASE_URL=postgresql://ims:ims@localhost:5432/ims node packages/db/dist/migrate.js)",
+      "Bash(pnpm --filter @fusion/shared-types build)",
+      "Bash(pnpm --filter @fusion/role-engine build)",
+      "Bash(pnpm --filter @fusion/ims-api add drizzle-orm)",
+      "Bash(pnpm --filter @fusion/role-engine test)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(pnpm --filter @fusion/ims-api add @fusion/ims-merge-relay@workspace:*)",
+      "Bash(pnpm --filter @fusion/ims-merge-relay build)",
+      "Bash(DATABASE_URL=postgresql://ims:ims@localhost:5432/ims pnpm --filter @fusion/ims-api test)",
+      "Bash(pnpm --filter @fusion/ims-merge-relay test)",
+      "Bash(pnpm --filter @fusion/manifest-schema add ajv-formats)",
+      "Bash(pnpm --filter @fusion/manifest-schema build)",
+      "Bash(pnpm --filter @fusion/manifest-schema test)",
+      "Bash(pnpm --filter @fusion/ims-api typecheck)",
+      "Bash(npx tsc *)",
+      "Bash(DATABASE_URL=postgresql://ims:ims@localhost:5432/ims node --import tsx/esm packages/db/src/migrate.ts)",
+      "Bash(pnpm --filter @fusion/db exec tsx src/migrate.ts)",
+      "Bash(pnpm --filter @fusion/ims-api test)",
+      "Bash(node -e 'const p=require\\('\\\\''__TRACKED_VAR__'\\\\''\\); console.log\\(JSON.stringify\\(p.scripts,null,2\\)\\)')",
+      "Bash(mkdir -p /Users/niket/Documents/FusionConnectors/fusion-ims/.claude)"
+    ]
+  }
+}

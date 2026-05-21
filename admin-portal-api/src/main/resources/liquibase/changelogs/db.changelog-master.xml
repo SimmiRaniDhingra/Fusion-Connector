@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <include file="classpath:liquibase/changelogs/001_create_tenants.sql"/>
+    <include file="classpath:liquibase/changelogs/002_create_api_keys.sql"/>
+    <include file="classpath:liquibase/changelogs/003_create_orgs.sql"/>
+    <include file="classpath:liquibase/changelogs/004_create_admin_users.sql"/>
+    <include file="classpath:liquibase/changelogs/005_create_role_maps.sql"/>
+    <include file="classpath:liquibase/changelogs/006_create_audit_entries.sql"/>
+    <include file="classpath:liquibase/changelogs/007_create_connector_catalog.sql"/>
+    <include file="classpath:liquibase/changelogs/008_create_org_connectors.sql"/>
+    <include file="classpath:liquibase/changelogs/009_create_field_maps.sql"/>
+    <include file="classpath:liquibase/changelogs/010_create_field_map_versions.sql"/>
+
+</databaseChangeLog>

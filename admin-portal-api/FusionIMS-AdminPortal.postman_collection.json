@@ -1,0 +1,664 @@
+{
+  "info": {
+    "name": "FusionIMS Admin Portal API",
+    "description": "Complete API collection for the FusionIMS Admin Portal. Run against http://localhost:8080. Security is disabled in local dev — no token required.\n\nWORKFLOW ORDER:\n1. Create Tenant\n2. Create Org (use tenant id)\n3. Invite Admin (use tenant id)\n4. Accept Invite (use admin id + invite token)\n5. Issue Tokens\n6. Update Role Map\n7. Test Role Map",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "fusionims-admin-portal-v1"
+  },
+  "variable": [
+    { "key": "baseUrl",   "value": "http://localhost:8080",        "type": "string" },
+    { "key": "tenantId",  "value": "PASTE_TENANT_ID_HERE",        "type": "string" },
+    { "key": "orgId",     "value": "PASTE_ORG_ID_HERE",           "type": "string" },
+    { "key": "adminId",   "value": "PASTE_ADMIN_ID_HERE",         "type": "string" },
+    { "key": "actorId",   "value": "actor-user-001",              "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🏢 Tenants",
+      "item": [
+        {
+          "name": "Create Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.tenantId) { pm.collectionVariables.set('tenantId', json.tenantId); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Foxit Software\",\n  \"contactEmail\": \"admin@foxit.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants"]
+            },
+            "description": "Creates a new tenant. Returns a one-time API key — store it securely, it will not be shown again.\n\nAuto-sets {{tenantId}} collection variable on success."
+          }
+        },
+        {
+          "name": "Get Tenant by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}"]
+            },
+            "description": "Fetch tenant details by ID."
+          }
+        },
+        {
+          "name": "Update Tenant",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"contactEmail\": \"support@foxit.com\",\n  \"webhookUrl\": \"https://hooks.foxit.com/ims-events\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}"]
+            },
+            "description": "Update webhook URL or contact email. All fields are optional."
+          }
+        },
+        {
+          "name": "Rotate API Key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/rotate-key",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "rotate-key"]
+            },
+            "description": "Immediately invalidates the old API key and returns a new one. The new key is shown only once."
+          }
+        },
+        {
+          "name": "Get Tenant Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/audit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "audit"]
+            },
+            "description": "Returns all audit entries scoped to this tenant (admin invites, revokes, suspends, etc.)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏗️ Orgs",
+      "item": [
+        {
+          "name": "Create Org",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.orgId) { pm.collectionVariables.set('orgId', json.orgId); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-account-id", "value": "{{tenantId}}", "description": "Tenant ID (required)" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalOrgId\": \"acme-corp-001\",\n  \"name\": \"Acme Corporation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orgs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orgs"]
+            },
+            "description": "Create a customer org under a tenant. x-account-id header = tenantId.\n\nAuto-sets {{orgId}} collection variable on success."
+          }
+        },
+        {
+          "name": "List Orgs (for tenant)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-account-id", "value": "{{tenantId}}", "description": "Tenant ID (required)" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orgs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orgs"]
+            },
+            "description": "List all orgs belonging to the authenticated tenant."
+          }
+        },
+        {
+          "name": "Get Org by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orgs/{{orgId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orgs", "{{orgId}}"]
+            },
+            "description": "Fetch a single org by its internal ID."
+          }
+        },
+        {
+          "name": "Get Org Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-account-id", "value": "{{tenantId}}", "description": "Tenant ID (optional but recommended)" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orgs/{{orgId}}/audit",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orgs", "{{orgId}}", "audit"]
+            },
+            "description": "Returns all audit entries scoped to this org."
+          }
+        }
+      ]
+    },
+    {
+      "name": "👤 Admins",
+      "item": [
+        {
+          "name": "Invite Tenant Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.adminId) { pm.collectionVariables.set('adminId', json.adminId); }",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-actor-id",   "value": "{{actorId}}", "description": "Who is doing the inviting (optional)" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.doe@foxit.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/admins",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "admins"]
+            },
+            "description": "Invite a user to become a tenant-level admin. An email invitation will be sent.\n\nAuto-sets {{adminId}} on success."
+          }
+        },
+        {
+          "name": "Invite Org Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-actor-id",   "value": "{{actorId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane.smith@acme.com\",\n  \"orgId\": \"{{orgId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/admins",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "admins"]
+            },
+            "description": "Invite a user to become an org-level admin. Include orgId in the body to scope to a specific org."
+          }
+        },
+        {
+          "name": "Accept Admin Invite",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"adminUserId\": \"{{adminId}}\",\n  \"inviteToken\": \"PASTE_INVITE_TOKEN_HERE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/accept-invite",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "accept-invite"]
+            },
+            "description": "Public endpoint (no auth required). Admin clicks the link from email and this endpoint activates their account.\n\ninviteToken comes from the invite email or the Invite Admin response."
+          }
+        },
+        {
+          "name": "Suspend Admin",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "x-actor-id", "value": "{{actorId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/suspend",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "suspend"]
+            },
+            "description": "Temporarily disables an admin's access. Can be reversed with Reinstate."
+          }
+        },
+        {
+          "name": "Reinstate Admin",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "x-actor-id", "value": "{{actorId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/reinstate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "reinstate"]
+            },
+            "description": "Re-enables access for a previously suspended admin."
+          }
+        },
+        {
+          "name": "Revoke Admin",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "x-actor-id", "value": "{{actorId}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admins/{{adminId}}/revoke",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "admins", "{{adminId}}", "revoke"]
+            },
+            "description": "Permanently revokes admin access. This cannot be undone."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🗺️ Role Maps",
+      "item": [
+        {
+          "name": "Get Role Map",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/role-map",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "role-map"]
+            },
+            "description": "Returns the current external-role → IMS-role mapping configuration for the tenant."
+          }
+        },
+        {
+          "name": "Update Role Map",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mappings\": [\n    { \"externalRole\": \"crm_admin\",     \"imsRole\": \"ORG_ADMIN\" },\n    { \"externalRole\": \"crm_user\",      \"imsRole\": \"ORG_USER\" },\n    { \"externalRole\": \"crm_manager\",   \"imsRole\": \"ORG_ADMIN\" },\n    { \"externalRole\": \"crm_readonly\",  \"imsRole\": \"ORG_USER\" }\n  ],\n  \"defaultRole\": \"ORG_USER\",\n  \"allowOrgAdminSelfAssign\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/role-map",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "role-map"]
+            },
+            "description": "Fully replaces the role map. imsRole must be one of: TENANT_OWNER, TENANT_ADMIN, ORG_ADMIN, ORG_USER."
+          }
+        },
+        {
+          "name": "Test Role Map",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalRole\": \"crm_admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/role-map/test",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "role-map", "test"]
+            },
+            "description": "Dry-run: pass an external CRM role and see what IMS role it resolves to."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔑 Tokens",
+      "item": [
+        {
+          "name": "Issue Org Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-account-id", "value": "{{tenantId}}", "description": "Tenant ID (required)" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orgId\": \"{{orgId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tokens/org-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tokens", "org-token"]
+            },
+            "description": "Issues a short-lived JWT scoped to an org. Used by the IMS connector to authenticate on behalf of a customer org.\n\nExpires in 24 hours (configurable via jwt.org-token-expiry-hours)."
+          }
+        },
+        {
+          "name": "Issue User Session Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",      "value": "application/json" },
+              { "key": "x-account-id",      "value": "{{tenantId}}", "description": "Tenant ID (required)" },
+              { "key": "x-organization-id", "value": "{{orgId}}",    "description": "Org ID — can also be in body" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"user-crm-12345\",\n  \"externalRole\": \"crm_admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tokens/user-session",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tokens", "user-session"]
+            },
+            "description": "Issues a session JWT for an end user. externalRole is resolved via the tenant's role map to produce the imsRole claim.\n\nExpires in 1 hour (configurable via jwt.session-token-expiry-hours).\n\nNote: orgId can be passed as x-organization-id header OR in the request body."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🩺 Health & Docs",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "health"]
+            },
+            "description": "Spring Boot Actuator health endpoint. Returns {\"status\":\"UP\"} when all components are healthy."
+          }
+        },
+        {
+          "name": "OpenAPI Spec (JSON)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api-docs"]
+            },
+            "description": "Full OpenAPI 3.0 specification in JSON format."
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/swagger-ui.html",
+              "host": ["{{baseUrl}}"],
+              "path": ["swagger-ui.html"]
+            },
+            "description": "Open this in a browser to get the interactive Swagger UI."
+          }
+        },
+        {
+          "name": "Actuator - Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "metrics"]
+            }
+          }
+        },
+        {
+          "name": "Actuator - Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/info",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "info"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔄 Full Happy-Path Flow",
+      "description": "Run these in order to test the complete end-to-end workflow.",
+      "item": [
+        {
+          "name": "Step 1 — Create Foxit Tenant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.tenantId) {",
+                  "  pm.collectionVariables.set('tenantId', json.tenantId);",
+                  "  console.log('✅ tenantId set to: ' + json.tenantId);",
+                  "}",
+                  "pm.test('Tenant created', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Foxit Software\",\n  \"contactEmail\": \"admin@foxit.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants"]
+            }
+          }
+        },
+        {
+          "name": "Step 2 — Create Acme Corp Org",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.orgId) {",
+                  "  pm.collectionVariables.set('orgId', json.orgId);",
+                  "  console.log('✅ orgId set to: ' + json.orgId);",
+                  "}",
+                  "pm.test('Org created', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-account-id", "value": "{{tenantId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalOrgId\": \"acme-corp-001\",\n  \"name\": \"Acme Corporation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orgs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orgs"]
+            }
+          }
+        },
+        {
+          "name": "Step 3 — Set Role Map",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mappings\": [\n    { \"externalRole\": \"crm_admin\",  \"imsRole\": \"ORG_ADMIN\" },\n    { \"externalRole\": \"crm_user\",   \"imsRole\": \"ORG_USER\" }\n  ],\n  \"defaultRole\": \"ORG_USER\",\n  \"allowOrgAdminSelfAssign\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/role-map",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "role-map"]
+            }
+          }
+        },
+        {
+          "name": "Step 4 — Invite Tenant Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.adminId) {",
+                  "  pm.collectionVariables.set('adminId', json.adminId);",
+                  "  console.log('✅ adminId set to: ' + json.adminId);",
+                  "}",
+                  "pm.test('Admin invited', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-actor-id",   "value": "system" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"john.doe@foxit.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/admins",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "admins"]
+            }
+          }
+        },
+        {
+          "name": "Step 5 — Issue Org Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-account-id", "value": "{{tenantId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orgId\": \"{{orgId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tokens/org-token",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tokens", "org-token"]
+            }
+          }
+        },
+        {
+          "name": "Step 6 — Issue User Session Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",      "value": "application/json" },
+              { "key": "x-account-id",      "value": "{{tenantId}}" },
+              { "key": "x-organization-id", "value": "{{orgId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"user-crm-12345\",\n  \"externalRole\": \"crm_admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tokens/user-session",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tokens", "user-session"]
+            }
+          }
+        },
+        {
+          "name": "Step 7 — Test Role Resolution",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalRole\": \"crm_admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/role-map/test",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "tenants", "{{tenantId}}", "role-map", "test"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

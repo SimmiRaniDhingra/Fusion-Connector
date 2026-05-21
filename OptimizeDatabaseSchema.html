@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FusionIMS — Optimized Database Schema</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg:          #F0F4F8;
+      --surface:     #FFFFFF;
+      --border:      #E2E8F0;
+      --text:        #1E293B;
+      --text-muted:  #64748B;
+      --primary:     #3B82F6;
+      --primary-light: #EFF6FF;
+      --green:       #10B981;
+      --green-light: #ECFDF5;
+      --purple:      #8B5CF6;
+      --purple-light:#F5F3FF;
+      --orange:      #F59E0B;
+      --orange-light:#FFFBEB;
+      --red:         #EF4444;
+      --red-light:   #FEF2F2;
+      --teal:        #06B6D4;
+      --teal-light:  #ECFEFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      color: #fff;
+      padding: 28px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    }
+    .header-left { display: flex; align-items: center; gap: 18px; }
+    .logo {
+      width: 48px; height: 48px;
+      background: linear-gradient(135deg, #3B82F6, #8B5CF6);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p  { font-size: .82rem; color: #94A3B8; margin-top: 3px; }
+    .header-meta {
+      text-align: right;
+      font-size: .78rem;
+      color: #94A3B8;
+      line-height: 1.8;
+    }
+    .header-meta strong { color: #E2E8F0; }
+
+    /* ── Nav Tabs ────────────────────────────────────────────────── */
+    .tabs {
+      background: var(--surface);
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      gap: 0;
+      padding: 0 48px;
+      overflow-x: auto;
+    }
+    .tab {
+      padding: 14px 22px;
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      white-space: nowrap;
+      transition: all .15s;
+      text-decoration: none;
+      display: block;
+    }
+    .tab:hover { color: var(--primary); }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* ── Main Content ────────────────────────────────────────────── */
+    .content { padding: 40px 48px 60px; max-width: 1400px; margin: 0 auto; }
+
+    section { display: none; }
+    section.active { display: block; }
+
+    /* ── Section Title ───────────────────────────────────────────── */
+    .sec-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-sub {
+      font-size: .85rem;
+      color: var(--text-muted);
+      margin-bottom: 28px;
+    }
+
+    /* ── Insight Box ─────────────────────────────────────────────── */
+    .insight {
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      border-left: 4px solid;
+    }
+    .insight.blue  { background: var(--primary-light); border-color: var(--primary); }
+    .insight.green { background: var(--green-light);   border-color: var(--green); }
+    .insight.orange{ background: var(--orange-light);  border-color: var(--orange); }
+    .insight-icon { font-size: 1.3rem; flex-shrink: 0; margin-top: 1px; }
+    .insight-body strong { display: block; font-size: .9rem; margin-bottom: 4px; }
+    .insight-body p { font-size: .83rem; color: #475569; }
+
+    /* ── Hierarchy Tree ──────────────────────────────────────────── */
+    .tree-card {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.07);
+      padding: 32px;
+      margin-bottom: 32px;
+      font-family: 'Courier New', monospace;
+      font-size: .82rem;
+      overflow-x: auto;
+    }
+
+    .tree-level { display: flex; flex-direction: column; }
+
+    /* Hierarchy visual cards */
+    .h-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .h-node {
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      border: 2px solid;
+      position: relative;
+    }
+    .h-node .h-icon  { font-size: 1.6rem; margin-bottom: 6px; }
+    .h-node .h-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; }
+    .h-node .h-name  { font-size: .88rem; font-weight: 600; margin-top: 4px; }
+    .h-node .h-table { font-size: .72rem; color: var(--text-muted); margin-top: 4px; font-family: monospace; }
+    .h-node .h-count { position: absolute; top: -10px; right: -10px; background: #1E293B; color: #fff; font-size: .7rem; font-weight: 700; border-radius: 10px; padding: 2px 8px; }
+
+    .h-tenant   { background: var(--primary-light); border-color: var(--primary); }
+    .h-tadmin   { background: #FEF3C7;              border-color: #D97706; }
+    .h-org      { background: var(--green-light);   border-color: var(--green); }
+    .h-oadmin   { background: var(--purple-light);  border-color: var(--purple); }
+    .h-connector{ background: var(--teal-light);    border-color: var(--teal); }
+    .h-user     { background: #FFF1F2;              border-color: #F43F5E; }
+
+    .h-arrow {
+      text-align: center;
+      font-size: 1.3rem;
+      color: var(--text-muted);
+      margin: 4px 0;
+    }
+
+    /* ── Table Cards ─────────────────────────────────────────────── */
+    .table-section { margin-bottom: 40px; }
+
+    .tcard {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.07);
+      overflow: hidden;
+      margin-bottom: 24px;
+      border-top: 4px solid var(--primary);
+    }
+    .tcard.green  { border-top-color: var(--green); }
+    .tcard.purple { border-top-color: var(--purple); }
+    .tcard.orange { border-top-color: var(--orange); }
+    .tcard.teal   { border-top-color: var(--teal); }
+    .tcard.red    { border-top-color: var(--red); }
+
+    .tcard-head {
+      padding: 20px 24px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .tcard-title-wrap { display: flex; align-items: center; gap: 12px; }
+    .tcard-icon { font-size: 1.5rem; }
+    .tcard-name { font-size: 1rem; font-weight: 700; font-family: monospace; }
+    .tcard-desc { font-size: .8rem; color: var(--text-muted); margin-top: 2px; }
+    .tcard-badge {
+      font-size: .72rem; font-weight: 700;
+      background: var(--bg); color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 20px; padding: 3px 12px;
+    }
+
+    /* Schema columns table */
+    .col-table { width: 100%; border-collapse: collapse; }
+    .col-table thead th {
+      background: #F8FAFC;
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--text-muted);
+      padding: 10px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .col-table tbody td {
+      padding: 10px 16px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+      font-size: .83rem;
+    }
+    .col-table tbody tr:last-child td { border-bottom: none; }
+    .col-table tbody tr:hover td { background: #F8FAFC; }
+
+    .col-name { font-family: monospace; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag { font-size: .62rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: .4px; }
+    .tag-pk { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .tag-fk { background: #DBEAFE; color: #1E40AF; border: 1px solid #93C5FD; }
+    .tag-uq { background: #F0FDF4; color: #166534; border: 1px solid #86EFAC; }
+
+    .type-badge {
+      font-family: monospace; font-size: .75rem;
+      background: #F1F5F9; color: #475569;
+      padding: 2px 8px; border-radius: 4px;
+    }
+    .null-no  { color: #10B981; font-weight: 700; text-align: center; }
+    .null-yes { color: #94A3B8; text-align: center; }
+    .default-val { color: var(--text-muted); font-family: monospace; font-size: .78rem; }
+    .note-col { color: #475569; font-size: .8rem; }
+
+    /* ── Example Data Table ──────────────────────────────────────── */
+    .example-card {
+      background: #0F172A;
+      border-radius: 12px;
+      padding: 24px;
+      margin: 16px 0 24px;
+      overflow-x: auto;
+    }
+    .example-card h4 {
+      color: #94A3B8;
+      font-size: .72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .example-card h4::before { content: ''; display: block; width: 8px; height: 8px; background: #3B82F6; border-radius: 50%; }
+
+    .ex-table { width: 100%; border-collapse: collapse; font-family: monospace; font-size: .8rem; }
+    .ex-table th {
+      color: #60A5FA;
+      font-weight: 700;
+      padding: 6px 14px;
+      text-align: left;
+      border-bottom: 1px solid #1E293B;
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .ex-table td {
+      color: #E2E8F0;
+      padding: 8px 14px;
+      border-bottom: 1px solid #1E293B;
+    }
+    .ex-table tr:last-child td { border-bottom: none; }
+    .ex-table tr:hover td { background: #1E293B; }
+    .ex-table .grp { color: #64748B; font-style: italic; }
+    .ex-table .active  { color: #34D399; font-weight: 700; }
+    .ex-table .pending { color: #FBBF24; font-weight: 700; }
+    .ex-table .revoked { color: #F87171; font-weight: 700; }
+    .ex-table .id-col  { color: #A78BFA; }
+    .ex-table .fk-col  { color: #60A5FA; }
+
+    /* ── ERD ─────────────────────────────────────────────────────── */
+    .erd-card {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,.07);
+      padding: 32px;
+      overflow-x: auto;
+    }
+    .erd-card .mermaid { min-width: 800px; }
+
+    /* ── Who Can See What ────────────────────────────────────────── */
+    .access-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .access-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    }
+    .access-card .ac-role {
+      font-size: .72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .6px;
+      margin-bottom: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+    .ac-tenant  { background: var(--primary-light); color: var(--primary); }
+    .ac-org     { background: var(--green-light);   color: #065F46; }
+    .ac-user    { background: #FFF1F2;              color: #BE123C; }
+    .access-card .ac-name { font-weight: 700; margin-bottom: 10px; }
+    .access-card .ac-item {
+      font-size: .82rem; color: #475569;
+      padding: 4px 0;
+      display: flex; align-items: center; gap: 8px;
+      border-bottom: 1px dashed #F1F5F9;
+    }
+    .access-card .ac-item:last-child { border-bottom: none; }
+    .ac-yes { color: #10B981; font-weight: 700; }
+    .ac-no  { color: #EF4444; font-weight: 700; }
+
+    /* ── Summary Stats ───────────────────────────────────────────── */
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .stat {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 18px 24px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.06);
+      flex: 1;
+      min-width: 120px;
+      text-align: center;
+    }
+    .stat .s-num { font-size: 2rem; font-weight: 800; }
+    .stat .s-lbl { font-size: .75rem; color: var(--text-muted); margin-top: 2px; }
+    .stat.blue   .s-num { color: var(--primary); }
+    .stat.green  .s-num { color: var(--green); }
+    .stat.purple .s-num { color: var(--purple); }
+    .stat.orange .s-num { color: var(--orange); }
+    .stat.teal   .s-num { color: var(--teal); }
+    .stat.red    .s-num { color: var(--red); }
+
+    /* ── Responsive ──────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .content { padding: 24px 20px 40px; }
+      .h-grid { grid-template-columns: repeat(2,1fr); }
+      .access-grid { grid-template-columns: 1fr; }
+      header { padding: 20px 20px; }
+      .tabs { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
+    <div class="logo">🗄</div>
+    <div>
+      <h1>FusionIMS — Optimized Database Schema</h1>
+      <p>Multi-tenant hierarchy · Foxit real-world example · All table relationships</p>
+    </div>
+  </div>
+  <div class="header-meta">
+    <div><strong>Version</strong> 2.0 — Optimized</div>
+    <div><strong>Date</strong> 17 May 2026</div>
+    <div><strong>Author</strong> FusionIMS Platform Team</div>
+  </div>
+</header>
+
+<!-- ── Tabs ───────────────────────────────────────────────────────── -->
+<div class="tabs">
+  <a class="tab active" onclick="showTab('hierarchy')">🏗 Hierarchy</a>
+  <a class="tab" onclick="showTab('tables')">📋 Tables & Schema</a>
+  <a class="tab" onclick="showTab('example')">🧪 Foxit Example Data</a>
+  <a class="tab" onclick="showTab('erd')">🔗 ERD Diagram</a>
+  <a class="tab" onclick="showTab('access')">🔐 Access Control</a>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TAB 1 — HIERARCHY
+═══════════════════════════════════════════════════════════════ -->
+<section id="tab-hierarchy" class="active">
+
+  <div class="sec-title">🏗 Database Hierarchy</div>
+  <div class="sec-sub">How Foxit, its team, its customers, and their users are structured across all tables</div>
+
+  <div class="insight blue">
+    <div class="insight-icon">💡</div>
+    <div class="insight-body">
+      <strong>Design Decision — 1 Tenant Row for Foxit</strong>
+      <p>Foxit is ONE company with multiple products (eSign, DMS, Agreements). IMS stores Foxit as a single tenant. The product a customer is using is determined by which connectors and field maps are active for their org — not by separate tenant rows.</p>
+    </div>
+  </div>
+
+  <!-- Visual hierarchy levels -->
+  <div style="background:#fff;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,.07);padding:32px;margin-bottom:32px;">
+
+    <!-- Level 1 -->
+    <div style="text-align:center;margin-bottom:6px;">
+      <span style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;">Level 1 — The Company</span>
+    </div>
+    <div style="display:flex;justify-content:center;margin-bottom:4px;">
+      <div class="h-node h-tenant" style="width:220px;">
+        <div class="h-count">1 row</div>
+        <div class="h-icon">🏢</div>
+        <div class="h-label">Tenant</div>
+        <div class="h-name">Foxit</div>
+        <div class="h-table">tenants</div>
+      </div>
+    </div>
+
+    <div class="h-arrow">↓</div>
+
+    <!-- Level 2 -->
+    <div style="text-align:center;margin-bottom:6px;">
+      <span style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;">Level 2 — Foxit's Internal Team</span>
+    </div>
+    <div class="h-grid" style="grid-template-columns:repeat(5,1fr);margin-bottom:4px;">
+      <div class="h-node h-tadmin">
+        <div class="h-icon">👑</div>
+        <div class="h-label">Owner</div>
+        <div class="h-name">Alice</div>
+        <div class="h-table">tenant_admins</div>
+      </div>
+      <div class="h-node h-tadmin">
+        <div class="h-icon">👤</div>
+        <div class="h-label">Admin</div>
+        <div class="h-name">Bob (eSign)</div>
+        <div class="h-table">tenant_admins</div>
+      </div>
+      <div class="h-node h-tadmin">
+        <div class="h-icon">👤</div>
+        <div class="h-label">Admin</div>
+        <div class="h-name">Dave (DMS)</div>
+        <div class="h-table">tenant_admins</div>
+      </div>
+      <div class="h-node h-tadmin">
+        <div class="h-icon">👤</div>
+        <div class="h-label">Admin</div>
+        <div class="h-name">Frank (Agree.)</div>
+        <div class="h-table">tenant_admins</div>
+      </div>
+      <div class="h-node h-tadmin" style="opacity:.6;">
+        <div class="h-icon">⏳</div>
+        <div class="h-label">Pending</div>
+        <div class="h-name">Carol</div>
+        <div class="h-table">tenant_admins</div>
+      </div>
+    </div>
+
+    <div class="h-arrow">↓</div>
+
+    <!-- Level 3 -->
+    <div style="text-align:center;margin-bottom:6px;">
+      <span style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;">Level 3 — Foxit's Customers</span>
+    </div>
+    <div class="h-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:4px;">
+      <div class="h-node h-org">
+        <div class="h-icon">🏛</div>
+        <div class="h-label">Org</div>
+        <div class="h-name">Acme Law Firm</div>
+        <div class="h-table">orgs</div>
+      </div>
+      <div class="h-node h-org">
+        <div class="h-icon">🏛</div>
+        <div class="h-label">Org</div>
+        <div class="h-name">Baker & Co</div>
+        <div class="h-table">orgs</div>
+      </div>
+      <div class="h-node h-org">
+        <div class="h-icon">🏦</div>
+        <div class="h-label">Org</div>
+        <div class="h-name">CitiBank</div>
+        <div class="h-table">orgs</div>
+      </div>
+      <div class="h-node h-org">
+        <div class="h-icon">🏗</div>
+        <div class="h-label">Org</div>
+        <div class="h-name">Delta Corp</div>
+        <div class="h-table">orgs</div>
+      </div>
+    </div>
+
+    <div class="h-arrow">↓</div>
+
+    <!-- Level 4 -->
+    <div style="text-align:center;margin-bottom:6px;">
+      <span style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;">Level 4 — Customer Admins &amp; CRM Connections</span>
+    </div>
+    <div class="h-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:4px;">
+      <div class="h-node h-oadmin">
+        <div class="h-icon">🔧</div>
+        <div class="h-label">Org Admin</div>
+        <div class="h-name">John (Acme IT)</div>
+        <div class="h-table">org_admins</div>
+      </div>
+      <div class="h-node h-connector">
+        <div class="h-icon">🔌</div>
+        <div class="h-label">Connector</div>
+        <div class="h-name">Salesforce + HubSpot</div>
+        <div class="h-table">org_connectors</div>
+      </div>
+      <div class="h-node h-connector">
+        <div class="h-icon">🔌</div>
+        <div class="h-label">Connector</div>
+        <div class="h-name">Dynamics + Zoho</div>
+        <div class="h-table">org_connectors</div>
+      </div>
+      <div class="h-node h-oadmin">
+        <div class="h-icon">🔧</div>
+        <div class="h-label">Org Admin</div>
+        <div class="h-name">Peter (Citi IT)</div>
+        <div class="h-table">org_admins</div>
+      </div>
+    </div>
+
+    <div class="h-arrow">↓</div>
+
+    <!-- Level 5 -->
+    <div style="text-align:center;margin-bottom:6px;">
+      <span style="font-size:.72rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;">Level 5 — Individual Users (end users inside each customer company)</span>
+    </div>
+    <div class="h-grid" style="grid-template-columns:repeat(5,1fr);">
+      <div class="h-node h-user">
+        <div class="h-icon">👥</div>
+        <div class="h-label">User</div>
+        <div class="h-name">Mark (Acme)</div>
+        <div class="h-table">user_connections</div>
+      </div>
+      <div class="h-node h-user">
+        <div class="h-icon">👥</div>
+        <div class="h-label">User</div>
+        <div class="h-name">Lisa (Acme)</div>
+        <div class="h-table">user_connections</div>
+      </div>
+      <div class="h-node h-user">
+        <div class="h-icon">👥</div>
+        <div class="h-label">User</div>
+        <div class="h-name">Ryan (Baker)</div>
+        <div class="h-table">user_connections</div>
+      </div>
+      <div class="h-node h-user">
+        <div class="h-icon">👥</div>
+        <div class="h-label">User</div>
+        <div class="h-name">Anna (Citi)</div>
+        <div class="h-table">user_connections</div>
+      </div>
+      <div class="h-node h-user">
+        <div class="h-icon">👥</div>
+        <div class="h-label">User</div>
+        <div class="h-name">Nina (Delta)</div>
+        <div class="h-table">user_connections</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Row counts -->
+  <div class="stats-bar">
+    <div class="stat blue">  <div class="s-num">1</div> <div class="s-lbl">Tenant (Foxit)</div></div>
+    <div class="stat orange"><div class="s-num">5</div> <div class="s-lbl">Tenant Admins (Foxit team)</div></div>
+    <div class="stat green"> <div class="s-num">4</div> <div class="s-lbl">Orgs (Foxit customers)</div></div>
+    <div class="stat purple"><div class="s-num">4</div> <div class="s-lbl">Org Admins (customer IT admins)</div></div>
+    <div class="stat teal">  <div class="s-num">7</div> <div class="s-lbl">Connectors (CRM connections)</div></div>
+    <div class="stat red">   <div class="s-num">7</div> <div class="s-lbl">User Connections (individual CRM logins)</div></div>
+  </div>
+
+  <!-- Plain English rules -->
+  <div style="background:#fff;border-radius:16px;box-shadow:0 2px 16px rgba(0,0,0,.07);padding:28px;">
+    <div style="font-weight:700;margin-bottom:16px;font-size:.95rem;">Plain English Rules</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
+      <div class="insight blue" style="margin:0;">
+        <div class="insight-icon">🏢</div>
+        <div class="insight-body">
+          <strong>tenants = Foxit the company</strong>
+          <p>1 row. Holds API key config, webhook URL, allowed CRMs, billing email. Never duplicated.</p>
+        </div>
+      </div>
+      <div class="insight orange" style="margin:0;border-color:#D97706;background:#FEF3C7;">
+        <div class="insight-icon">👤</div>
+        <div class="insight-body">
+          <strong>tenant_admins = Foxit's internal team</strong>
+          <p>Alice, Bob, Dave, Frank. They log into the Admin Portal and manage everything for Foxit.</p>
+        </div>
+      </div>
+      <div class="insight green" style="margin:0;">
+        <div class="insight-icon">🏛</div>
+        <div class="insight-body">
+          <strong>orgs = Foxit's customers</strong>
+          <p>Acme Law Firm, CitiBank etc. 1 row per customer, regardless of how many Foxit products they use.</p>
+        </div>
+      </div>
+      <div class="insight" style="margin:0;background:var(--purple-light);border-color:var(--purple);">
+        <div class="insight-icon">🔧</div>
+        <div class="insight-body">
+          <strong>org_admins = IT admin inside each customer</strong>
+          <p>John at Acme manages Acme's CRM connections. He cannot see CitiBank or any other org.</p>
+        </div>
+      </div>
+      <div class="insight" style="margin:0;background:var(--teal-light);border-color:var(--teal);">
+        <div class="insight-icon">🔌</div>
+        <div class="insight-body">
+          <strong>org_connectors = which CRM each customer uses</strong>
+          <p>Acme connected Salesforce + HubSpot. This is where eSign vs DMS vs Agreements context lives.</p>
+        </div>
+      </div>
+      <div class="insight" style="margin:0;background:#FFF1F2;border-color:#F43F5E;">
+        <div class="insight-icon">👥</div>
+        <div class="insight-body">
+          <strong>user_connections = individual employee CRM logins</strong>
+          <p>Mark at Acme connected his own Salesforce. Lisa connected hers. They cannot see each other's data.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TAB 2 — TABLES & SCHEMA
+═══════════════════════════════════════════════════════════════ -->
+<section id="tab-tables">
+  <div class="sec-title">📋 Table Schemas</div>
+  <div class="sec-sub">Every column, type, and constraint for all core tables</div>
+
+  <!-- tenants -->
+  <div class="tcard">
+    <div class="tcard-head">
+      <div class="tcard-title-wrap">
+        <div class="tcard-icon">🏢</div>
+        <div>
+          <div class="tcard-name">tenants</div>
+          <div class="tcard-desc">The SaaS company (Foxit) registered with IMS — 1 row for the whole company</div>
+        </div>
+      </div>
+      <span class="tcard-badge">11 columns</span>
+    </div>
+    <table class="col-table">
+      <thead><tr><th>Column</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col"><code>tenant_foxit_001</code> — generated at provisioning, never changes</td></tr>
+        <tr><td><span class="col-name">name</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Company display name e.g. <code>Foxit</code></td></tr>
+        <tr><td><span class="col-name">contact_email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Billing and alert email — not used for login</td></tr>
+        <tr><td><span class="col-name">webhook_url</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">IMS posts events here (connector enabled, sync done, etc.)</td></tr>
+        <tr><td><span class="col-name">webhook_secret_hash</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">argon2id hash of HMAC-SHA256 signing secret</td></tr>
+        <tr><td><span class="col-name">allowed_origins</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">CORS allowlist for browser SDK calls</td></tr>
+        <tr><td><span class="col-name">allowed_crm_slugs</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">Empty = all 24 CRMs allowed. Non-empty = restricted list</td></tr>
+        <tr><td><span class="col-name">status</span></td><td><span class="type-badge">tenant_status</span></td><td class="null-no">✕</td><td class="default-val">ACTIVE</td><td class="note-col"><code>ACTIVE</code> or <code>SUSPENDED</code> — suspending blocks all API calls</td></tr>
+        <tr><td><span class="col-name">default_connection_mode</span></td><td><span class="type-badge">connection_mode</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col"><code>USER_LEVEL</code> or <code>ORG_LEVEL</code> default for new connectors</td></tr>
+        <tr><td><span class="col-name">owner_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">Set to Alice's external_user_id after she accepts the first invite</td></tr>
+        <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">Audit timestamps</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- tenant_admins -->
+  <div class="tcard orange">
+    <div class="tcard-head">
+      <div class="tcard-title-wrap">
+        <div class="tcard-icon">👤</div>
+        <div>
+          <div class="tcard-name">tenant_admins</div>
+          <div class="tcard-desc">Foxit's internal team members who manage IMS on behalf of Foxit</div>
+        </div>
+      </div>
+      <span class="tcard-badge">9 columns</span>
+    </div>
+    <table class="col-table">
+      <thead><tr><th>Column</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">e.g. <code>ta_001</code></td></tr>
+        <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE — always <code>tenant_foxit_001</code> for all Foxit team rows</td></tr>
+        <tr><td><span class="col-name">email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">alice@foxit.com — invite delivery address</td></tr>
+        <tr><td><span class="col-name">external_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">NULL while PENDING. Set when the person accepts the invite and logs in</td></tr>
+        <tr><td><span class="col-name">state</span></td><td><span class="type-badge">assignment_state</span></td><td class="null-no">✕</td><td class="default-val">PENDING</td><td class="note-col"><code>PENDING → ACTIVE → REVOKED / SUSPENDED</code></td></tr>
+        <tr><td><span class="col-name">invited_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">external_user_id of the person who sent the invite (full audit trail)</td></tr>
+        <tr><td><span class="col-name">invited_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">When the invite was sent</td></tr>
+        <tr><td><span class="col-name">accepted_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">Set when the person accepts — triggers external_user_id to be filled</td></tr>
+        <tr><td><span class="col-name">revoked_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">Set when access is removed (e.g. employee leaves Foxit)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- orgs -->
+  <div class="tcard green">
+    <div class="tcard-head">
+      <div class="tcard-title-wrap">
+        <div class="tcard-icon">🏛</div>
+        <div>
+          <div class="tcard-name">orgs</div>
+          <div class="tcard-desc">Foxit's customers — Acme Law Firm, CitiBank, etc. One row per customer, not per product</div>
+        </div>
+      </div>
+      <span class="tcard-badge">8 columns</span>
+    </div>
+    <table class="col-table">
+      <thead><tr><th>Column</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col"><code>org_001</code> — IMS generated ID</td></tr>
+        <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE — always <code>tenant_foxit_001</code> for all Foxit customers</td></tr>
+        <tr><td><span class="col-name"><span class="tag tag-uq">UQ</span>external_org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Foxit's own internal customer ID. UNIQUE(tenant_id, external_org_id)</td></tr>
+        <tr><td><span class="col-name">name</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Display name e.g. <code>Acme Law Firm</code></td></tr>
+        <tr><td><span class="col-name">connector_count</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Denormalised counter — bumped when CRM connector is enabled/disconnected</td></tr>
+        <tr><td><span class="col-name">active_user_connection_count</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">How many employees of this customer have connected their CRM</td></tr>
+        <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">Audit timestamps</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- org_admins -->
+  <div class="tcard purple">
+    <div class="tcard-head">
+      <div class="tcard-title-wrap">
+        <div class="tcard-icon">🔧</div>
+        <div>
+          <div class="tcard-name">org_admins</div>
+          <div class="tcard-desc">IT admins inside each customer company — John at Acme, Peter at CitiBank</div>
+        </div>
+      </div>
+      <span class="tcard-badge">9 columns</span>
+    </div>
+    <table class="col-table">
+      <thead><tr><th>Column</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">e.g. <code>oa_001</code></td></tr>
+        <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE — scopes this admin to ONE customer only</td></tr>
+        <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE — redundant for fast filtering, always tenant_foxit_001</td></tr>
+        <tr><td><span class="col-name">email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">john@acmelawfirm.com — customer employee, not a Foxit employee</td></tr>
+        <tr><td><span class="col-name">external_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">NULL</td><td class="note-col">Set when John accepts his invite and logs into the customer portal</td></tr>
+        <tr><td><span class="col-name">state</span></td><td><span class="type-badge">assignment_state</span></td><td class="null-no">✕</td><td class="default-val">PENDING</td><td class="note-col"><code>PENDING → ACTIVE → REVOKED</code></td></tr>
+        <tr><td><span class="col-name">invited_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Who invited John — usually Bob or Carol (Foxit team member)</td></tr>
+        <tr><td><span class="col-name">invited_at / accepted_at / revoked_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Full lifecycle timestamps</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TAB 3 — FOXIT EXAMPLE DATA
+═══════════════════════════════════════════════════════════════ -->
+<section id="tab-example">
+  <div class="sec-title">🧪 Foxit — Live Example Data</div>
+  <div class="sec-sub">Exactly what every table looks like with real Foxit data rows</div>
+
+  <!-- tenants -->
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;">🏢 tenants — 1 row</div>
+  <div class="example-card">
+    <h4>tenants table</h4>
+    <table class="ex-table">
+      <thead><tr><th>id</th><th>name</th><th>contact_email</th><th>webhook_url</th><th>allowed_crm_slugs</th><th>status</th><th>owner_user_id</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="id-col">tenant_foxit_001</td>
+          <td>Foxit</td>
+          <td>integrations@foxit.com</td>
+          <td>api.foxit.com/ims-events</td>
+          <td>["salesforce","hubspot","ms_dynamics","zoho"]</td>
+          <td class="active">ACTIVE</td>
+          <td class="fk-col">usr_alice_001</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- tenant_admins -->
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;">👤 tenant_admins — 5 rows (Foxit's team)</div>
+  <div class="example-card">
+    <h4>tenant_admins table</h4>
+    <table class="ex-table">
+      <thead><tr><th>id</th><th>tenant_id</th><th>email</th><th>external_user_id</th><th>state</th><th>invited_by</th><th>role at Foxit</th></tr></thead>
+      <tbody>
+        <tr><td class="id-col">ta_001</td><td class="fk-col">tenant_foxit_001</td><td>alice@foxit.com</td><td class="fk-col">usr_alice_001</td><td class="active">ACTIVE</td><td>ims_platform_team</td><td>👑 Integration Owner</td></tr>
+        <tr><td class="id-col">ta_002</td><td class="fk-col">tenant_foxit_001</td><td>bob@foxit.com</td><td class="fk-col">usr_bob_002</td><td class="active">ACTIVE</td><td>usr_alice_001</td><td>eSign Engineer</td></tr>
+        <tr><td class="id-col">ta_003</td><td class="fk-col">tenant_foxit_001</td><td>dave@foxit.com</td><td class="fk-col">usr_dave_003</td><td class="active">ACTIVE</td><td>usr_alice_001</td><td>DMS Engineer</td></tr>
+        <tr><td class="id-col">ta_004</td><td class="fk-col">tenant_foxit_001</td><td>frank@foxit.com</td><td class="fk-col">usr_frank_004</td><td class="active">ACTIVE</td><td>usr_alice_001</td><td>Agreements Engineer</td></tr>
+        <tr><td class="id-col">ta_005</td><td class="fk-col">tenant_foxit_001</td><td>carol@foxit.com</td><td>NULL</td><td class="pending">PENDING</td><td>usr_alice_001</td><td>⏳ Customer Success (not joined yet)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- orgs -->
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;">🏛 orgs — 4 rows (Foxit's customers)</div>
+  <div class="example-card">
+    <h4>orgs table</h4>
+    <table class="ex-table">
+      <thead><tr><th>id</th><th>tenant_id</th><th>external_org_id</th><th>name</th><th>connector_count</th><th>active_user_connections</th></tr></thead>
+      <tbody>
+        <tr><td class="id-col">org_001</td><td class="fk-col">tenant_foxit_001</td><td>acme-law-123</td><td>Acme Law Firm</td><td>2</td><td>14</td></tr>
+        <tr><td class="id-col">org_002</td><td class="fk-col">tenant_foxit_001</td><td>baker-co-456</td><td>Baker & Co</td><td>1</td><td>3</td></tr>
+        <tr><td class="id-col">org_003</td><td class="fk-col">tenant_foxit_001</td><td>citibank-789</td><td>CitiBank</td><td>3</td><td>87</td></tr>
+        <tr><td class="id-col">org_004</td><td class="fk-col">tenant_foxit_001</td><td>delta-corp-321</td><td>Delta Corp</td><td>1</td><td>9</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- org_admins -->
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;">🔧 org_admins — 4 rows (IT admins inside each customer)</div>
+  <div class="example-card">
+    <h4>org_admins table</h4>
+    <table class="ex-table">
+      <thead><tr><th>id</th><th>org_id</th><th>tenant_id</th><th>email</th><th>external_user_id</th><th>state</th><th>invited_by</th></tr></thead>
+      <tbody>
+        <tr><td class="id-col">oa_001</td><td class="fk-col">org_001</td><td class="fk-col">tenant_foxit_001</td><td>john@acmelawfirm.com</td><td class="fk-col">usr_john_ext</td><td class="active">ACTIVE</td><td>usr_bob_002</td></tr>
+        <tr><td class="id-col">oa_002</td><td class="fk-col">org_002</td><td class="fk-col">tenant_foxit_001</td><td>emma@bakerco.com</td><td class="fk-col">usr_emma_ext</td><td class="active">ACTIVE</td><td>usr_bob_002</td></tr>
+        <tr><td class="id-col">oa_003</td><td class="fk-col">org_003</td><td class="fk-col">tenant_foxit_001</td><td>peter@citibank.com</td><td class="fk-col">usr_peter_ext</td><td class="active">ACTIVE</td><td>usr_dave_003</td></tr>
+        <tr><td class="id-col">oa_004</td><td class="fk-col">org_004</td><td class="fk-col">tenant_foxit_001</td><td>james@deltacorp.com</td><td>NULL</td><td class="pending">PENDING</td><td>usr_frank_004</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- org_connectors -->
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;">🔌 org_connectors — 7 rows (which CRM each customer connected)</div>
+  <div class="example-card">
+    <h4>org_connectors table — product context lives here, not in tenants</h4>
+    <table class="ex-table">
+      <thead><tr><th>id</th><th>org_id</th><th>crm_slug</th><th>status</th><th>connection_mode</th><th>context (Foxit product)</th></tr></thead>
+      <tbody>
+        <tr class="grp"><td colspan="6">── Acme Law Firm ──</td></tr>
+        <tr><td class="id-col">conn_001</td><td class="fk-col">org_001</td><td>salesforce</td><td class="active">ACTIVE</td><td>USER_LEVEL</td><td>eSign document signing</td></tr>
+        <tr><td class="id-col">conn_002</td><td class="fk-col">org_001</td><td>hubspot</td><td class="active">ACTIVE</td><td>ORG_LEVEL</td><td>DMS workflows</td></tr>
+        <tr class="grp"><td colspan="6">── Baker & Co ──</td></tr>
+        <tr><td class="id-col">conn_003</td><td class="fk-col">org_002</td><td>salesforce</td><td class="active">ACTIVE</td><td>USER_LEVEL</td><td>eSign only</td></tr>
+        <tr class="grp"><td colspan="6">── CitiBank ──</td></tr>
+        <tr><td class="id-col">conn_004</td><td class="fk-col">org_003</td><td>ms_dynamics</td><td class="active">ACTIVE</td><td>ORG_LEVEL</td><td>DMS workflows</td></tr>
+        <tr><td class="id-col">conn_005</td><td class="fk-col">org_003</td><td>salesforce</td><td class="active">ACTIVE</td><td>USER_LEVEL</td><td>Agreements signing</td></tr>
+        <tr><td class="id-col">conn_006</td><td class="fk-col">org_003</td><td>zoho_crm</td><td class="pending">PENDING_AUTH</td><td>ORG_LEVEL</td><td>3rd workflow — admin OAuth pending</td></tr>
+        <tr class="grp"><td colspan="6">── Delta Corp ──</td></tr>
+        <tr><td class="id-col">conn_007</td><td class="fk-col">org_004</td><td>hubspot</td><td class="active">ACTIVE</td><td>USER_LEVEL</td><td>Agreements</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- user_connections -->
+  <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;">👥 user_connections — individual employees who connected their CRM</div>
+  <div class="example-card">
+    <h4>user_connections table</h4>
+    <table class="ex-table">
+      <thead><tr><th>id</th><th>org_id</th><th>ims_user_id</th><th>crm_slug</th><th>status</th><th>person</th></tr></thead>
+      <tbody>
+        <tr><td class="id-col">uc_001</td><td class="fk-col">org_001</td><td class="fk-col">usr_mark_acme</td><td>salesforce</td><td class="active">ACTIVE</td><td>Mark — Acme employee</td></tr>
+        <tr><td class="id-col">uc_002</td><td class="fk-col">org_001</td><td class="fk-col">usr_lisa_acme</td><td>salesforce</td><td class="active">ACTIVE</td><td>Lisa — Acme employee</td></tr>
+        <tr><td class="id-col">uc_003</td><td class="fk-col">org_002</td><td class="fk-col">usr_ryan_baker</td><td>salesforce</td><td class="active">ACTIVE</td><td>Ryan — Baker employee</td></tr>
+        <tr><td class="id-col">uc_004</td><td class="fk-col">org_002</td><td class="fk-col">usr_zoe_baker</td><td>salesforce</td><td class="revoked">REVOKED</td><td>Zoe — left Baker & Co</td></tr>
+        <tr><td class="id-col">uc_005</td><td class="fk-col">org_003</td><td class="fk-col">usr_anna_citi</td><td>salesforce</td><td class="active">ACTIVE</td><td>Anna — CitiBank employee</td></tr>
+        <tr><td class="id-col">uc_006</td><td class="fk-col">org_003</td><td class="fk-col">usr_mike_citi</td><td>ms_dynamics</td><td class="active">ACTIVE</td><td>Mike — CitiBank employee</td></tr>
+        <tr><td class="id-col">uc_007</td><td class="fk-col">org_004</td><td class="fk-col">usr_nina_delta</td><td>hubspot</td><td class="active">ACTIVE</td><td>Nina — Delta Corp employee</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TAB 4 — ERD
+═══════════════════════════════════════════════════════════════ -->
+<section id="tab-erd">
+  <div class="sec-title">🔗 Entity Relationship Diagram</div>
+  <div class="sec-sub">Full table relationships — optimized single-tenant (Foxit) design</div>
+
+  <div class="erd-card">
+    <div class="mermaid">
+%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "primaryColor": "#EFF6FF",
+    "primaryBorderColor": "#3B82F6",
+    "primaryTextColor": "#1E293B",
+    "lineColor": "#64748B",
+    "fontSize": "13px"
+  },
+  "er": { "diagramPadding": 24, "layoutDirection": "TB", "minEntityWidth": 110, "minEntityHeight": 36, "entityPadding": 14, "useMaxWidth": true }
+}}%%
+erDiagram
+
+    TENANTS ||--o{ API_KEYS           : "issues"
+    TENANTS ||--o{ TENANT_ADMINS      : "has team"
+    TENANTS ||--|| ROLE_MAPS          : "configures"
+    TENANTS ||--o{ ORGS               : "owns customers"
+    TENANTS ||--o{ ASSIGNMENT_AUDITS  : "logs"
+    TENANTS ||--o{ WEBHOOK_DELIVERIES : "dispatches"
+
+    ORGS ||--o{ ORG_ADMINS        : "has admins"
+    ORGS ||--o{ ORG_CONNECTORS    : "enables CRMs"
+    ORGS ||--o{ USER_CONNECTIONS  : "has users"
+    ORGS ||--o{ FIELD_MAPS        : "owns"
+    ORGS ||--o{ STORED_MANIFESTS  : "stores"
+    ORGS ||--o{ RESOLVE_AUDITS    : "generates"
+
+    CONNECTOR_CATALOG ||--o{ ORG_CONNECTORS  : "instantiated as"
+    CONNECTOR_CATALOG ||--o{ USER_CONNECTIONS: "connected via"
+    ORG_CONNECTORS    ||--o{ SYNC_JOBS       : "triggers"
+    ORG_CONNECTORS    ||--o{ FIELD_MAPS      : "has"
+    FIELD_MAPS        ||--o{ FIELD_MAP_VERSIONS : "versions"
+
+    TENANTS {
+        text id PK
+        text name
+        text status
+        text webhook_url
+        jsonb allowed_crm_slugs
+        text owner_user_id
+    }
+    TENANT_ADMINS {
+        text id PK
+        text tenant_id FK
+        text email
+        text external_user_id
+        text state
+        text invited_by
+    }
+    API_KEYS {
+        text id PK
+        text tenant_id FK
+        text key_hash
+        text prefix
+        timestamp revoked_at
+    }
+    ROLE_MAPS {
+        text tenant_id PK
+        jsonb mappings
+        text default_role
+    }
+    ORGS {
+        text id PK
+        text tenant_id FK
+        text external_org_id
+        text name
+        integer connector_count
+    }
+    ORG_ADMINS {
+        text id PK
+        text org_id FK
+        text tenant_id FK
+        text email
+        text external_user_id
+        text state
+    }
+    CONNECTOR_CATALOG {
+        text crm_slug PK
+        text crm_name
+        text tier
+        boolean is_active
+    }
+    ORG_CONNECTORS {
+        text id PK
+        text org_id FK
+        text tenant_id FK
+        text crm_slug FK
+        text status
+        text connection_mode
+    }
+    SYNC_JOBS {
+        text id PK
+        text connector_id FK
+        text status
+        text triggered_by
+    }
+    USER_CONNECTIONS {
+        text id PK
+        text ims_user_id
+        text org_id FK
+        text crm_slug FK
+        text status
+    }
+    FIELD_MAPS {
+        text id PK
+        text org_id FK
+        text connector_id FK
+        text current_version_id
+    }
+    FIELD_MAP_VERSIONS {
+        text id PK
+        text field_map_id FK
+        integer version_number
+        jsonb entries
+    }
+    STORED_MANIFESTS {
+        text id PK
+        text tenant_id FK
+        text org_id FK
+        text document_id
+        integer version
+    }
+    RESOLVE_AUDITS {
+        text id PK
+        text tenant_id FK
+        text org_id FK
+        integer fields_resolved
+        text status
+    }
+    WEBHOOK_DELIVERIES {
+        text id PK
+        text tenant_id FK
+        text event_type
+        text status
+        integer attempt_count
+    }
+    ASSIGNMENT_AUDITS {
+        text id PK
+        text tenant_id
+        text action
+        text role
+    }
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TAB 5 — ACCESS CONTROL
+═══════════════════════════════════════════════════════════════ -->
+<section id="tab-access">
+  <div class="sec-title">🔐 Who Can See What</div>
+  <div class="sec-sub">Strict isolation rules — no user can access another org's data</div>
+
+  <div class="access-grid">
+    <div class="access-card">
+      <div class="ac-role ac-tenant">TENANT_OWNER</div>
+      <div class="ac-name">Alice (Foxit)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> See ALL 4 customer orgs</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Manage Foxit team (invite/revoke admins)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Rotate API keys</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Configure role maps</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> View ALL resolve audits cross-org</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Suspend/reactivate any connector</div>
+    </div>
+    <div class="access-card">
+      <div class="ac-role ac-tenant">TENANT_ADMIN</div>
+      <div class="ac-name">Bob / Dave / Frank (Foxit team)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> See ALL 4 customer orgs</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Create new orgs for new customers</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Enable / manage connectors</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Configure field maps</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot invite/revoke other Tenant Admins</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot rotate API keys</div>
+    </div>
+    <div class="access-card">
+      <div class="ac-role ac-org">ORG_ADMIN</div>
+      <div class="ac-name">John (Acme IT Admin)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Manage Acme's connectors only</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Invite Acme users to connect CRM</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> See Acme's resolve audits</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see CitiBank, Baker, Delta</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot manage Foxit team</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see other orgs at all</div>
+    </div>
+    <div class="access-card">
+      <div class="ac-role ac-user">ORG_USER</div>
+      <div class="ac-name">Mark (Acme employee)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Connect his own Salesforce</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Resolve documents using his CRM data</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see Lisa's CRM records</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot manage connectors</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see other orgs</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see audit logs</div>
+    </div>
+    <div class="access-card">
+      <div class="ac-role ac-org">ORG_ADMIN</div>
+      <div class="ac-name">Peter (CitiBank IT Admin)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Manage CitiBank's 3 connectors</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> See CitiBank's resolve audits</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see Acme, Baker, Delta</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see Foxit's API keys</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot manage Foxit team</div>
+      <div class="ac-item"><span class="ac-no">❌</span> No cross-org visibility at all</div>
+    </div>
+    <div class="access-card">
+      <div class="ac-role ac-user">ORG_USER</div>
+      <div class="ac-name">Anna (CitiBank employee)</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Connect her own Salesforce</div>
+      <div class="ac-item"><span class="ac-yes">✅</span> Resolve documents with her data</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see Mike's CRM records</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot see any Acme data</div>
+      <div class="ac-item"><span class="ac-no">❌</span> Cannot manage connectors</div>
+      <div class="ac-item"><span class="ac-no">❌</span> No admin portal access</div>
+    </div>
+  </div>
+
+  <div class="insight green">
+    <div class="insight-icon">🔒</div>
+    <div class="insight-body">
+      <strong>Strict Data Isolation — The Golden Rule</strong>
+      <p>Every single query in IMS is filtered by <strong>tenant_id</strong> first, then by <strong>org_id</strong> for org-scoped roles. A CitiBank admin who somehow gets access to Acme's org ID will still get a 403 — the <code>assertOrgScope()</code> guard in every route handler blocks cross-org access at the application layer before the database is even queried.</p>
+    </div>
+  </div>
+</section>
+
+</div><!-- /content -->
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'))
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+    document.getElementById('tab-' + name).classList.add('active')
+    event.target.classList.add('active')
+  }
+
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#EFF6FF',
+      primaryBorderColor: '#3B82F6',
+      primaryTextColor: '#1E293B',
+      lineColor: '#64748B',
+      fontSize: '13px'
+    },
+    er: {
+      diagramPadding: 24,
+      layoutDirection: 'TB',
+      minEntityWidth: 110,
+      minEntityHeight: 36,
+      entityPadding: 14,
+      useMaxWidth: true
+    }
+  })
+</script>
+</body>
+</html>

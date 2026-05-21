@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fusion IMS — Database Schema Reference</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+:root {
+  --bg:        #0F172A;
+  --surface:   #1E293B;
+  --surface2:  #263348;
+  --border:    #334155;
+  --text:      #E2E8F0;
+  --muted:     #94A3B8;
+  --dim:       #64748B;
+  --identity:  #3B82F6;
+  --conn:      #10B981;
+  --fields:    #8B5CF6;
+  --docs:      #F59E0B;
+  --hooks:     #EF4444;
+  --pk:        #FBBF24;
+  --fk:        #60A5FA;
+  --sidebar-w: 240px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ──────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-logo {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-logo h1 { font-size: 15px; font-weight: 700; color: var(--text); }
+.sidebar-logo p  { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.nav-section { padding: 12px 0 4px; }
+.nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 0 16px 6px;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+  border-left: 2px solid transparent;
+  transition: all .15s;
+  cursor: pointer;
+}
+.nav-item:hover { color: var(--text); background: var(--surface2); }
+.nav-item.active { color: var(--text); border-left-color: var(--identity); background: var(--surface2); }
+.nav-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-count {
+  margin-left: auto;
+  font-size: 10px;
+  background: var(--surface2);
+  color: var(--dim);
+  padding: 1px 5px;
+  border-radius: 10px;
+}
+
+/* ── MAIN ─────────────────────────────────────────────────────── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  padding: 0;
+  max-width: 1200px;
+}
+
+/* ── HERO ─────────────────────────────────────────────────────── */
+.hero {
+  padding: 40px 48px 32px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(135deg, #0F172A 0%, #1a2744 100%);
+}
+.hero h2 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.hero p  { color: var(--muted); margin-top: 6px; font-size: 14px; max-width: 600px; }
+.hero-meta { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+.hero-stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 18px;
+  min-width: 100px;
+}
+.hero-stat .val { font-size: 24px; font-weight: 700; color: var(--text); }
+.hero-stat .lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* ── SECTION HEADERS ─────────────────────────────────────────── */
+.section { padding: 40px 48px; border-bottom: 1px solid var(--border); }
+.section:last-child { border-bottom: none; }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.section-stripe {
+  width: 4px;
+  height: 28px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.section-header h3 { font-size: 18px; font-weight: 700; }
+.section-header .badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+/* ── ERD ──────────────────────────────────────────────────────── */
+.erd-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  overflow-x: auto;
+}
+.erd-wrap .mermaid { min-height: 400px; }
+
+/* ── TABLE GRID ───────────────────────────────────────────────── */
+.table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+  gap: 20px;
+}
+
+/* ── TABLE CARD ───────────────────────────────────────────────── */
+.tcard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.tcard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.tcard-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tcard-icon {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.tcard-title { font-size: 14px; font-weight: 700; font-family: 'SF Mono', 'Fira Code', monospace; }
+.tcard-sub   { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.tcard-cols-count {
+  font-size: 11px;
+  color: var(--dim);
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* ── COLUMN TABLE ─────────────────────────────────────────────── */
+.col-table { width: 100%; border-collapse: collapse; }
+.col-table thead tr { background: rgba(255,255,255,.03); }
+.col-table th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--dim);
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.col-table td {
+  padding: 7px 18px;
+  border-bottom: 1px solid rgba(51,65,85,.5);
+  vertical-align: top;
+  font-size: 12.5px;
+}
+.col-table tr:last-child td { border-bottom: none; }
+.col-table tr:hover td { background: rgba(255,255,255,.025); }
+
+.col-name {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.tag-pk  { background: rgba(251,191,36,.15);  color: var(--pk); }
+.tag-fk  { background: rgba(96,165,250,.15);  color: var(--fk); }
+.tag-uq  { background: rgba(167,139,250,.15); color: #A78BFA; }
+.type-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  background: var(--surface2);
+  color: #7DD3FC;
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+.null-yes { color: var(--dim);  font-size: 11px; }
+.null-no  { color: #34D399;     font-size: 11px; }
+.default-val { color: var(--muted); font-size: 11px; font-family: 'SF Mono', 'Fira Code', monospace; }
+.note-col { color: var(--muted); font-size: 11.5px; max-width: 220px; }
+.enum-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: monospace;
+  margin: 1px 2px 1px 0;
+}
+
+/* ── CONSTRAINT BOX ───────────────────────────────────────────── */
+.tcard-foot {
+  padding: 10px 18px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,.15);
+  font-size: 11px;
+  color: var(--muted);
+}
+.tcard-foot strong { color: var(--text); }
+
+/* ── ENUM GRID ────────────────────────────────────────────────── */
+.enum-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.enum-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.enum-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.enum-name { font-family: monospace; font-size: 13px; font-weight: 700; color: var(--text); }
+.enum-vals { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+.enum-val {
+  font-size: 11.5px;
+  font-family: monospace;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-weight: 500;
+}
+.enum-used {
+  padding: 8px 16px;
+  font-size: 11px;
+  color: var(--dim);
+  border-top: 1px solid var(--border);
+}
+
+/* ── CONSTRAINTS TABLE ────────────────────────────────────────── */
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ref-table th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--dim);
+  padding: 10px 16px;
+  background: rgba(255,255,255,.03);
+  border-bottom: 1px solid var(--border);
+}
+.ref-table td {
+  padding: 9px 16px;
+  border-bottom: 1px solid rgba(51,65,85,.4);
+  font-size: 12.5px;
+  color: var(--muted);
+  vertical-align: top;
+}
+.ref-table tr:last-child td { border-bottom: none; }
+.ref-table tr:hover td { background: rgba(255,255,255,.02); }
+.ref-table code {
+  font-family: monospace;
+  font-size: 11.5px;
+  background: var(--surface2);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--text);
+}
+
+/* ── STATE MACHINE ────────────────────────────────────────────── */
+.state-machine {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: pre;
+  overflow-x: auto;
+  margin-top: 12px;
+}
+
+/* ── SCROLLBAR ────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── BACK TO TOP ──────────────────────────────────────────────── */
+.back-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--identity);
+  color: #fff;
+  border: none;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity .2s;
+  z-index: 200;
+}
+.back-top.visible { opacity: 1; }
+
+/* domain colours */
+.d-identity { --dc: var(--identity); }
+.d-conn     { --dc: var(--conn);     }
+.d-fields   { --dc: var(--fields);   }
+.d-docs     { --dc: var(--docs);     }
+.d-hooks    { --dc: var(--hooks);    }
+
+.section-stripe { background: var(--dc, var(--identity)); }
+.badge          { background: color-mix(in srgb, var(--dc,var(--identity)) 15%, transparent);
+                  color: var(--dc, var(--identity)); }
+.tcard-icon     { background: color-mix(in srgb, var(--dc,var(--identity)) 15%, transparent);
+                  color: var(--dc, var(--identity)); }
+.nav-dot        { background: var(--dc, var(--dim)); }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ──────────────────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>⬡ Fusion IMS</h1>
+    <p>Database Schema v1.0</p>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Overview</div>
+    <a class="nav-item" href="#erd">
+      <span class="nav-dot" style="background:var(--muted)"></span>
+      Entity-Relationship Diagram
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Identity &amp; Auth</div>
+    <a class="nav-item d-identity" href="#tenants"><span class="nav-dot"></span>tenants</a>
+    <a class="nav-item d-identity" href="#api_keys"><span class="nav-dot"></span>api_keys</a>
+    <a class="nav-item d-identity" href="#tenant_admins"><span class="nav-dot"></span>tenant_admins</a>
+    <a class="nav-item d-identity" href="#orgs"><span class="nav-dot"></span>orgs</a>
+    <a class="nav-item d-identity" href="#org_admins"><span class="nav-dot"></span>org_admins</a>
+    <a class="nav-item d-identity" href="#role_maps"><span class="nav-dot"></span>role_maps</a>
+    <a class="nav-item d-identity" href="#assignment_audits"><span class="nav-dot"></span>assignment_audits</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Connectors</div>
+    <a class="nav-item d-conn" href="#connector_catalog"><span class="nav-dot"></span>connector_catalog</a>
+    <a class="nav-item d-conn" href="#org_connectors"><span class="nav-dot"></span>org_connectors</a>
+    <a class="nav-item d-conn" href="#sync_jobs"><span class="nav-dot"></span>sync_jobs</a>
+    <a class="nav-item d-conn" href="#user_connections"><span class="nav-dot"></span>user_connections</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Field Maps</div>
+    <a class="nav-item d-fields" href="#field_maps"><span class="nav-dot"></span>field_maps</a>
+    <a class="nav-item d-fields" href="#field_map_versions"><span class="nav-dot"></span>field_map_versions</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Documents &amp; Resolution</div>
+    <a class="nav-item d-docs" href="#stored_manifests"><span class="nav-dot"></span>stored_manifests</a>
+    <a class="nav-item d-docs" href="#resolve_audits"><span class="nav-dot"></span>resolve_audits</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Webhooks</div>
+    <a class="nav-item d-hooks" href="#webhook_deliveries"><span class="nav-dot"></span>webhook_deliveries</a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Reference</div>
+    <a class="nav-item" href="#enums"><span class="nav-dot" style="background:var(--dim)"></span>Enums</a>
+    <a class="nav-item" href="#constraints"><span class="nav-dot" style="background:var(--dim)"></span>Constraints &amp; Indexes</a>
+  </div>
+</nav>
+
+<!-- ── MAIN ───────────────────────────────────────────────────── -->
+<main class="main">
+
+<!-- HERO -->
+<div class="hero">
+  <h2>Database Schema Reference</h2>
+  <p>PostgreSQL 16 · Drizzle ORM · All tables carry <code style="background:var(--surface);padding:1px 5px;border-radius:3px;font-size:12px">tenant_id</code> for row-level multi-tenant isolation. All foreign keys cascade DELETE.</p>
+  <div class="hero-meta">
+    <div class="hero-stat"><div class="val">16</div><div class="lbl">Tables</div></div>
+    <div class="hero-stat"><div class="val">5</div><div class="lbl">Domains</div></div>
+    <div class="hero-stat"><div class="val">9</div><div class="lbl">Enums</div></div>
+    <div class="hero-stat"><div class="val">5</div><div class="lbl">Unique Constraints</div></div>
+    <div class="hero-stat"><div class="val">24</div><div class="lbl">CRMs in Catalog</div></div>
+  </div>
+</div>
+
+<!-- ── ERD ──────────────────────────────────────────────────────── -->
+<div class="section" id="erd">
+  <div class="section-header">
+    <div class="section-stripe"></div>
+    <h3>Entity-Relationship Diagram</h3>
+  </div>
+  <div class="erd-wrap">
+    <div class="mermaid">
+erDiagram
+    TENANTS ||--o{ API_KEYS : "issues"
+    TENANTS ||--o{ TENANT_ADMINS : "has"
+    TENANTS ||--o{ ORGS : "owns"
+    TENANTS ||--|| ROLE_MAPS : "configures"
+    TENANTS ||--o{ ASSIGNMENT_AUDITS : "logs"
+    TENANTS ||--o{ WEBHOOK_DELIVERIES : "dispatches"
+    ORGS ||--o{ ORG_ADMINS : "has"
+    ORGS ||--o{ ORG_CONNECTORS : "enables"
+    ORGS ||--o{ FIELD_MAPS : "owns"
+    ORGS ||--o{ USER_CONNECTIONS : "contains"
+    ORGS ||--o{ STORED_MANIFESTS : "stores"
+    ORGS ||--o{ RESOLVE_AUDITS : "generates"
+    CONNECTOR_CATALOG ||--o{ ORG_CONNECTORS : "instantiated as"
+    CONNECTOR_CATALOG ||--o{ USER_CONNECTIONS : "connected via"
+    ORG_CONNECTORS ||--o{ SYNC_JOBS : "triggers"
+    ORG_CONNECTORS ||--o{ FIELD_MAPS : "has"
+    FIELD_MAPS ||--o{ FIELD_MAP_VERSIONS : "versions"
+
+    TENANTS {
+        text id PK
+        text name
+        text status
+        text webhook_url
+    }
+    API_KEYS {
+        text id PK
+        text tenant_id FK
+        text key_hash
+        text prefix
+    }
+    TENANT_ADMINS {
+        text id PK
+        text tenant_id FK
+        text email
+        text state
+    }
+    ORGS {
+        text id PK
+        text tenant_id FK
+        text external_org_id
+        text name
+    }
+    ORG_ADMINS {
+        text id PK
+        text org_id FK
+        text tenant_id FK
+        text state
+    }
+    ROLE_MAPS {
+        text tenant_id PK
+        jsonb mappings
+        text default_role
+    }
+    ASSIGNMENT_AUDITS {
+        text id PK
+        text tenant_id
+        text action
+        text role
+    }
+    CONNECTOR_CATALOG {
+        text crm_slug PK
+        text crm_name
+        text tier
+        boolean is_active
+    }
+    ORG_CONNECTORS {
+        text id PK
+        text org_id FK
+        text crm_slug FK
+        text status
+        text connection_mode
+    }
+    SYNC_JOBS {
+        text id PK
+        text connector_id FK
+        text status
+        text triggered_by
+    }
+    USER_CONNECTIONS {
+        text id PK
+        text ims_user_id
+        text org_id FK
+        text crm_slug FK
+        text status
+    }
+    FIELD_MAPS {
+        text id PK
+        text org_id FK
+        text connector_id FK
+        text current_version_id
+    }
+    FIELD_MAP_VERSIONS {
+        text id PK
+        text field_map_id FK
+        integer version_number
+        jsonb entries
+    }
+    STORED_MANIFESTS {
+        text id PK
+        text org_id FK
+        text document_id
+        integer version
+        jsonb schema
+    }
+    RESOLVE_AUDITS {
+        text id PK
+        text tenant_id FK
+        text org_id FK
+        integer fields_resolved
+    }
+    WEBHOOK_DELIVERIES {
+        text id PK
+        text tenant_id FK
+        text event_type
+        text status
+    }
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     IDENTITY & AUTH
+═══════════════════════════════════════════════════════════════ -->
+<div class="section d-identity" id="identity">
+  <div class="section-header">
+    <div class="section-stripe"></div>
+    <h3>Identity &amp; Auth</h3>
+    <span class="badge">7 tables</span>
+  </div>
+  <div class="table-grid">
+
+    <!-- tenants -->
+    <div class="tcard d-identity" id="tenants">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🏢</div>
+          <div><div class="tcard-title">tenants</div><div class="tcard-sub">Top-level SaaS product registered with IMS</div></div>
+        </div>
+        <span class="tcard-cols-count">11 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>tenant_xxx</code></td></tr>
+          <tr><td><span class="col-name">name</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Product display name</td></tr>
+          <tr><td><span class="col-name">contact_email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Primary billing/alert contact</td></tr>
+          <tr><td><span class="col-name">webhook_url</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">IMS event receiver endpoint</td></tr>
+          <tr><td><span class="col-name">webhook_secret_hash</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">argon2id hash of HMAC-SHA256 signing secret</td></tr>
+          <tr><td><span class="col-name">allowed_origins</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">CORS allowlist for embed BFF</td></tr>
+          <tr><td><span class="col-name">allowed_crm_slugs</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">Empty = all CRMs permitted</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="type-badge">tenant_status</span></td><td class="null-no">✕</td><td class="default-val">ACTIVE</td><td class="note-col"><span class="enum-badge">ACTIVE</span><span class="enum-badge">SUSPENDED</span></td></tr>
+          <tr><td><span class="col-name">default_connection_mode</span></td><td><span class="type-badge">connection_mode</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col"><span class="enum-badge">USER_LEVEL</span><span class="enum-badge">ORG_LEVEL</span></td></tr>
+          <tr><td><span class="col-name">owner_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Set after first Tenant Admin created</td></tr>
+          <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- api_keys -->
+    <div class="tcard d-identity" id="api_keys">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🔑</div>
+          <div><div class="tcard-title">api_keys</div><div class="tcard-sub">Long-lived API credentials, one or more per tenant</div></div>
+        </div>
+        <span class="tcard-cols-count">8 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>apikey_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name">key_hash</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">argon2id (64 MB, t=3, p=1). Plaintext returned once only.</td></tr>
+          <tr><td><span class="col-name">prefix</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">First 8 chars of raw key for DB prefix scan</td></tr>
+          <tr><td><span class="col-name">last_used_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Fire-and-forget update on each auth</td></tr>
+          <tr><td><span class="col-name">rotated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Set when POST /rotate-key creates replacement</td></tr>
+          <tr><td><span class="col-name">revoked_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">NULL = active key</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- tenant_admins -->
+    <div class="tcard d-identity" id="tenant_admins">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">👤</div>
+          <div><div class="tcard-title">tenant_admins</div><div class="tcard-sub">Explicit TENANT_ADMIN role assignments</div></div>
+        </div>
+        <span class="tcard-cols-count">9 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name">email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Invite target; display identifier</td></tr>
+          <tr><td><span class="col-name">external_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">DMS/AMS user ID; set on acceptance</td></tr>
+          <tr><td><span class="col-name">state</span></td><td><span class="type-badge">assignment_state</span></td><td class="null-no">✕</td><td class="default-val">PENDING</td><td class="note-col"><span class="enum-badge">PENDING</span><span class="enum-badge">ACTIVE</span><span class="enum-badge">SUSPENDED</span><span class="enum-badge">REVOKED</span></td></tr>
+          <tr><td><span class="col-name">invited_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">externalUserId of inviting Owner</td></tr>
+          <tr><td><span class="col-name">invited_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name">accepted_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Set when user accepts invite</td></tr>
+          <tr><td><span class="col-name">revoked_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- orgs -->
+    <div class="tcard d-identity" id="orgs">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🏛</div>
+          <div><div class="tcard-title">orgs</div><div class="tcard-sub">Customer organisations within a tenant</div></div>
+        </div>
+        <span class="tcard-cols-count">8 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>org_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-uq">UQ</span>external_org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">DMS/AMS own org ID. UNIQUE(tenant_id, external_org_id)</td></tr>
+          <tr><td><span class="col-name">name</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Display name</td></tr>
+          <tr><td><span class="col-name">connector_count</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Denormalised counter; bumped on enable/disconnect</td></tr>
+          <tr><td><span class="col-name">active_user_connection_count</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Denormalised; bumped on user connect/revoke</td></tr>
+          <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">⚑ <strong>UNIQUE</strong>(tenant_id, external_org_id)</div>
+    </div>
+
+    <!-- org_admins -->
+    <div class="tcard d-identity" id="org_admins">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">👥</div>
+          <div><div class="tcard-title">org_admins</div><div class="tcard-sub">ORG_ADMIN role assignments, scoped per org</div></div>
+        </div>
+        <span class="tcard-cols-count">9 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name">email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Invite target</td></tr>
+          <tr><td><span class="col-name">external_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">DMS/AMS user ID; set on acceptance</td></tr>
+          <tr><td><span class="col-name">state</span></td><td><span class="type-badge">assignment_state</span></td><td class="null-no">✕</td><td class="default-val">PENDING</td><td class="note-col"><span class="enum-badge">PENDING</span><span class="enum-badge">ACTIVE</span><span class="enum-badge">SUSPENDED</span><span class="enum-badge">REVOKED</span></td></tr>
+          <tr><td><span class="col-name">invited_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">externalUserId of inviting admin</td></tr>
+          <tr><td><span class="col-name">invited_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name">accepted_at / revoked_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- role_maps -->
+    <div class="tcard d-identity" id="role_maps">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🗺</div>
+          <div><div class="tcard-title">role_maps</div><div class="tcard-sub">One row per tenant — maps external roles to IMS roles</div></div>
+        </div>
+        <span class="tcard-cols-count">6 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">PK + FK → tenants.id CASCADE. 1:1 with tenants.</td></tr>
+          <tr><td><span class="col-name">mappings</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col"><code>Array&lt;{externalRole, imsRole}&gt;</code></td></tr>
+          <tr><td><span class="col-name">default_role</span></td><td><span class="type-badge">ims_role</span></td><td class="null-no">✕</td><td class="default-val">ORG_USER</td><td class="note-col">Applied when externalRole not in mappings</td></tr>
+          <tr><td><span class="col-name">allow_org_admin_self_assign</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">'false'</td><td class="note-col">Enables co-admin promotion without Tenant Admin</td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name">updated_by</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">externalUserId of last editor</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- assignment_audits -->
+    <div class="tcard d-identity" id="assignment_audits">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">📋</div>
+          <div><div class="tcard-title">assignment_audits</div><div class="tcard-sub">Append-only log of all admin role state transitions</div></div>
+        </div>
+        <span class="tcard-cols-count">7 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name">tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">No FK — retained if tenant deleted</td></tr>
+          <tr><td><span class="col-name">actor_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">externalUserId who performed the action</td></tr>
+          <tr><td><span class="col-name">target_user_email</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Email of user whose assignment changed</td></tr>
+          <tr><td><span class="col-name">action</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col"><span class="enum-badge">ASSIGN</span><span class="enum-badge">REVOKE</span><span class="enum-badge">SUSPEND</span><span class="enum-badge">REINSTATE</span><span class="enum-badge">TRANSFER</span></td></tr>
+          <tr><td><span class="col-name">role</span></td><td><span class="type-badge">ims_role</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Which IMS role was affected</td></tr>
+          <tr><td><span class="col-name">org_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Non-null for Org Admin actions only</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">Append-only — never updated</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /table-grid -->
+</div><!-- /identity section -->
+
+<!-- ══════════════════════════════════════════════════════════════
+     CONNECTORS
+═══════════════════════════════════════════════════════════════ -->
+<div class="section d-conn" id="connectors">
+  <div class="section-header">
+    <div class="section-stripe"></div>
+    <h3>Connectors</h3>
+    <span class="badge">4 tables</span>
+  </div>
+  <div class="table-grid">
+
+    <!-- connector_catalog -->
+    <div class="tcard d-conn" id="connector_catalog">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">📦</div>
+          <div><div class="tcard-title">connector_catalog</div><div class="tcard-sub">Static seed — 24 supported CRMs via Merge.dev</div></div>
+        </div>
+        <span class="tcard-cols-count">8 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>crm_slug</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Stable ID e.g. <code>salesforce</code>, <code>hubspot</code></td></tr>
+          <tr><td><span class="col-name">crm_name</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Display name e.g. "Salesforce"</td></tr>
+          <tr><td><span class="col-name">logo_url</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Served from IMS CDN</td></tr>
+          <tr><td><span class="col-name">tier</span></td><td><span class="type-badge">crm_tier</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col"><span class="enum-badge">enterprise</span><span class="enum-badge">mid-market</span><span class="enum-badge">specialist</span><span class="enum-badge">emerging</span></td></tr>
+          <tr><td><span class="col-name">supported_objects</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">e.g. <code>["Contact","Account","Lead"]</code></td></tr>
+          <tr><td><span class="col-name">supported_operations</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col"><span class="enum-badge">read</span><span class="enum-badge">write</span></td></tr>
+          <tr><td><span class="col-name">auth_method</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">oauth2</td><td class="note-col"><span class="enum-badge">oauth2</span><span class="enum-badge">api_key</span></td></tr>
+          <tr><td><span class="col-name">is_active</span></td><td><span class="type-badge">boolean</span></td><td class="null-no">✕</td><td class="default-val">true</td><td class="note-col">false = hidden from catalog</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">🔒 Read-only at runtime — updated via DB migrations only</div>
+    </div>
+
+    <!-- org_connectors -->
+    <div class="tcard d-conn" id="org_connectors">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🔌</div>
+          <div><div class="tcard-title">org_connectors</div><div class="tcard-sub">Live CRM connection record per org × CRM</div></div>
+        </div>
+        <span class="tcard-cols-count">16 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>conn_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>crm_slug</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ connector_catalog.crm_slug</td></tr>
+          <tr><td><span class="col-name">connection_mode</span></td><td><span class="type-badge">connection_mode</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col"><span class="enum-badge">USER_LEVEL</span><span class="enum-badge">ORG_LEVEL</span></td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="type-badge">connector_status</span></td><td class="null-no">✕</td><td class="default-val">PENDING_AUTH</td><td class="note-col"><span class="enum-badge">PENDING_AUTH</span><span class="enum-badge">ACTIVE</span><span class="enum-badge">SYNCING</span><span class="enum-badge">ERROR</span><span class="enum-badge">DISCONNECTED</span><span class="enum-badge">PAUSED</span></td></tr>
+          <tr><td><span class="col-name">enabled_objects</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">Subset of catalog.supported_objects</td></tr>
+          <tr><td><span class="col-name">sync_frequency</span></td><td><span class="type-badge">sync_frequency</span></td><td class="null-no">✕</td><td class="default-val">DAILY</td><td class="note-col"><span class="enum-badge">HIGHEST</span><span class="enum-badge">DAILY</span><span class="enum-badge">MONTHLY</span><span class="enum-badge">MANUAL</span></td></tr>
+          <tr><td><span class="col-name">allowed_roles</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col">Empty = all roles permitted</td></tr>
+          <tr><td><span class="col-name">merge_account_token_kid</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">KMS key version (ORG_LEVEL only)</td></tr>
+          <tr><td><span class="col-name">merge_account_token_ciphertext</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">AES-256-GCM encrypted token (ORG_LEVEL only)</td></tr>
+          <tr><td><span class="col-name">merge_linked_account_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Merge's own reference ID</td></tr>
+          <tr><td><span class="col-name">last_sync_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Timestamp of last successful sync</td></tr>
+          <tr><td><span class="col-name">last_sync_error</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Last sync failure detail</td></tr>
+          <tr><td><span class="col-name">buy_now_url</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Upsell deep-link for paid-tier CRMs</td></tr>
+          <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">
+        📊 <strong>Status state machine:</strong>
+        PENDING_AUTH → ACTIVE → SYNCING → ACTIVE | ERROR → ACTIVE (retry) | DISCONNECTED | PAUSED
+      </div>
+    </div>
+
+    <!-- sync_jobs -->
+    <div class="tcard d-conn" id="sync_jobs">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">⚙️</div>
+          <div><div class="tcard-title">sync_jobs</div><div class="tcard-sub">Background sync execution records</div></div>
+        </div>
+        <span class="tcard-cols-count">10 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>sync_job_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>connector_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ org_connectors.id CASCADE</td></tr>
+          <tr><td><span class="col-name">org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Denormalised for query efficiency</td></tr>
+          <tr><td><span class="col-name">tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Denormalised</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">QUEUED</td><td class="note-col"><span class="enum-badge">QUEUED</span><span class="enum-badge">RUNNING</span><span class="enum-badge">DONE</span><span class="enum-badge">FAILED</span></td></tr>
+          <tr><td><span class="col-name">triggered_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">manual</td><td class="note-col"><span class="enum-badge">manual</span><span class="enum-badge">schedule</span><span class="enum-badge">webhook</span></td></tr>
+          <tr><td><span class="col-name">started_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Set when worker picks up the job</td></tr>
+          <tr><td><span class="col-name">completed_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Set on DONE or FAILED</td></tr>
+          <tr><td><span class="col-name">error_message</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Non-null on FAILED</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- user_connections -->
+    <div class="tcard d-conn" id="user_connections">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🔗</div>
+          <div><div class="tcard-title">user_connections</div><div class="tcard-sub">Personal CRM token per end-user × CRM slug</div></div>
+        </div>
+        <span class="tcard-cols-count">13 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>uc_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-uq">UQ</span>ims_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">SHA-256(tenantId:orgId:externalUserId) → <code>usr_xxx</code>. No FK — computed identity.</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk"><span class="tag tag-uq">UQ</span>FK</span>crm_slug</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ connector_catalog.crm_slug. UNIQUE(ims_user_id, crm_slug)</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="type-badge">user_connection_status</span></td><td class="null-no">✕</td><td class="default-val">ACTIVE</td><td class="note-col"><span class="enum-badge">ACTIVE</span><span class="enum-badge">EXPIRED</span><span class="enum-badge">REVOKED</span></td></tr>
+          <tr><td><span class="col-name">merge_account_token_kid</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">KMS key version for decryption</td></tr>
+          <tr><td><span class="col-name">merge_account_token_ciphertext</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">AES-256-GCM encrypted Merge account token</td></tr>
+          <tr><td><span class="col-name">merge_linked_account_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Merge's own reference ID</td></tr>
+          <tr><td><span class="col-name">connected_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">When OAuth exchange completed</td></tr>
+          <tr><td><span class="col-name">last_sync_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Last time token used in a resolve</td></tr>
+          <tr><td><span class="col-name">revoked_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Explicit disconnect or cascade revocation</td></tr>
+          <tr><td><span class="col-name">expires_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Set when Merge reports upstream token expiry</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">⚑ <strong>UNIQUE</strong>(ims_user_id, crm_slug) — one connection per user per CRM</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     FIELD MAPS
+═══════════════════════════════════════════════════════════════ -->
+<div class="section d-fields" id="fieldmaps">
+  <div class="section-header">
+    <div class="section-stripe"></div>
+    <h3>Field Maps</h3>
+    <span class="badge">2 tables</span>
+  </div>
+  <div class="table-grid">
+
+    <!-- field_maps -->
+    <div class="tcard d-fields" id="field_maps">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">🗂</div>
+          <div><div class="tcard-title">field_maps</div><div class="tcard-sub">One mapping header per org × connector</div></div>
+        </div>
+        <span class="tcard-cols-count">7 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>fm_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk"><span class="tag tag-uq">UQ</span>FK</span>connector_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ org_connectors.id CASCADE. UNIQUE(org_id, connector_id)</td></tr>
+          <tr><td><span class="col-name">current_version_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Soft FK → field_map_versions.id. Null before first save.</td></tr>
+          <tr><td><span class="col-name">groups</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col"><code>FieldGroup[]</code> — admin display groupings</td></tr>
+          <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">updated_at bumped on every version promotion</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">⚑ <strong>UNIQUE</strong>(org_id, connector_id) · Auto-provisioned on first GET with Merge Common Model defaults</div>
+    </div>
+
+    <!-- field_map_versions -->
+    <div class="tcard d-fields" id="field_map_versions">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">📸</div>
+          <div><div class="tcard-title">field_map_versions</div><div class="tcard-sub">Immutable snapshots — never mutated, only appended</div></div>
+        </div>
+        <span class="tcard-cols-count">7 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>{fieldMapId}_vN</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>field_map_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ field_maps.id CASCADE</td></tr>
+          <tr><td><span class="col-name">version_number</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Monotonically incrementing per field_map</td></tr>
+          <tr><td><span class="col-name">entries</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">[]</td><td class="note-col"><code>FieldMapEntry[]</code> — complete field snapshot</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name">created_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">system</td><td class="note-col">externalUserId or <code>'system'</code> (auto-provision)</td></tr>
+          <tr><td><span class="col-name">comment</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Auto-populated on rollback, optional on PUT</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">🔒 Append-only. Rollback creates a new version copying an older entry — history never destroyed.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     DOCUMENTS & RESOLUTION
+═══════════════════════════════════════════════════════════════ -->
+<div class="section d-docs" id="documents">
+  <div class="section-header">
+    <div class="section-stripe"></div>
+    <h3>Documents &amp; Resolution</h3>
+    <span class="badge">2 tables</span>
+  </div>
+  <div class="table-grid">
+
+    <!-- stored_manifests -->
+    <div class="tcard d-docs" id="stored_manifests">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">📄</div>
+          <div><div class="tcard-title">stored_manifests</div><div class="tcard-sub">Versioned DocumentManifest v1.0 definitions</div></div>
+        </div>
+        <span class="tcard-cols-count">9 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>mfst_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-uq">UQ</span>document_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">DMS/AMS document reference. Shared across versions.</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-uq">UQ</span>version</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">1</td><td class="note-col">Increments per update. Old rows retained immutably.</td></tr>
+          <tr><td><span class="col-name">schema</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Full DocumentManifest v1.0 payload. AJV-validated before storage.</td></tr>
+          <tr><td><span class="col-name">created_by</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">externalUserId of the saving user</td></tr>
+          <tr><td><span class="col-name">created_at / updated_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">⚑ <strong>UNIQUE</strong>(org_id, document_id, version) · Soft-referenced by resolve_audits.document_id</div>
+    </div>
+
+    <!-- resolve_audits -->
+    <div class="tcard d-docs" id="resolve_audits">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">📊</div>
+          <div><div class="tcard-title">resolve_audits</div><div class="tcard-sub">Append-only record of every POST /manifests/resolve</div></div>
+        </div>
+        <span class="tcard-cols-count">11 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>rsv_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>org_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ orgs.id CASCADE</td></tr>
+          <tr><td><span class="col-name">ims_user_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Soft ref — <code>usr_xxx</code> hash. No FK.</td></tr>
+          <tr><td><span class="col-name">document_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Soft ref to stored_manifests.document_id</td></tr>
+          <tr><td><span class="col-name">connector_id</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Soft ref to org_connectors.id</td></tr>
+          <tr><td><span class="col-name">fields_total</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Total fields in manifest</td></tr>
+          <tr><td><span class="col-name">fields_resolved</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Fields successfully resolved</td></tr>
+          <tr><td><span class="col-name">fields_failed</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Fields returning null or error</td></tr>
+          <tr><td><span class="col-name">latency_ms</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">End-to-end resolve latency</td></tr>
+          <tr><td><span class="col-name">cache_hits</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Redis cache hits during resolution</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">Written fire-and-forget — no latency impact</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">🔒 Append-only. Soft refs used so audit rows survive connector/manifest deletion.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     WEBHOOKS
+═══════════════════════════════════════════════════════════════ -->
+<div class="section d-hooks" id="webhooks">
+  <div class="section-header">
+    <div class="section-stripe"></div>
+    <h3>Webhooks</h3>
+    <span class="badge">1 table</span>
+  </div>
+  <div class="table-grid">
+
+    <!-- webhook_deliveries -->
+    <div class="tcard d-hooks" id="webhook_deliveries">
+      <div class="tcard-head">
+        <div class="tcard-name">
+          <div class="tcard-icon">📡</div>
+          <div><div class="tcard-title">webhook_deliveries</div><div class="tcard-sub">Outbound event delivery lifecycle tracking</div></div>
+        </div>
+        <span class="tcard-cols-count">13 cols</span>
+      </div>
+      <table class="col-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Null</th><th>Default</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name"><span class="tag tag-pk">PK</span>id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Format: <code>whd_xxx</code></td></tr>
+          <tr><td><span class="col-name"><span class="tag tag-fk">FK</span>tenant_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">→ tenants.id CASCADE</td></tr>
+          <tr><td><span class="col-name">event_id</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Idempotency key; used for replay endpoint</td></tr>
+          <tr><td><span class="col-name">event_type</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">See event catalog below</td></tr>
+          <tr><td><span class="col-name">payload</span></td><td><span class="type-badge">jsonb</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Full event body. Archived to S3 on DEAD_LETTER.</td></tr>
+          <tr><td><span class="col-name">webhook_url</span></td><td><span class="type-badge">text</span></td><td class="null-no">✕</td><td class="default-val">—</td><td class="note-col">Snapshot of tenants.webhook_url at send time</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="type-badge">webhook_delivery_status</span></td><td class="null-no">✕</td><td class="default-val">PENDING</td><td class="note-col"><span class="enum-badge">PENDING</span><span class="enum-badge">DELIVERED</span><span class="enum-badge">FAILED</span><span class="enum-badge">DEAD_LETTER</span></td></tr>
+          <tr><td><span class="col-name">attempt_count</span></td><td><span class="type-badge">integer</span></td><td class="null-no">✕</td><td class="default-val">0</td><td class="note-col">Incremented on each attempt</td></tr>
+          <tr><td><span class="col-name">last_attempt_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">—</td></tr>
+          <tr><td><span class="col-name">next_retry_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Null when DELIVERED or DEAD_LETTER</td></tr>
+          <tr><td><span class="col-name">delivered_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Timestamp of first 2xx response</td></tr>
+          <tr><td><span class="col-name">response_status</span></td><td><span class="type-badge">integer</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">HTTP status returned on last attempt</td></tr>
+          <tr><td><span class="col-name">error_message</span></td><td><span class="type-badge">text</span></td><td class="null-yes">✓</td><td class="default-val">—</td><td class="note-col">Connection error or non-2xx detail</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="type-badge">timestamptz</span></td><td class="null-no">✕</td><td class="default-val">now()</td><td class="note-col">—</td></tr>
+        </tbody>
+      </table>
+      <div class="tcard-foot">
+        <strong>Retry schedule (exponential backoff):</strong>
+        immediate → 30 s → 5 min → 30 min → 2 h → 8 h → 24 h → DEAD_LETTER (S3 archive)
+        <br><br>
+        <strong>Event catalog:</strong>
+        IMS_CONNECTOR_ENABLED · IMS_CONNECTOR_DISCONNECTED · IMS_CONNECTOR_ERROR · IMS_SYNC_COMPLETED ·
+        IMS_USER_CONNECTED · IMS_USER_DISCONNECTED · IMS_RESOLVE_COMPLETED · IMS_FIELD_MAP_UPDATED ·
+        IMS_ADMIN_ASSIGNED · IMS_ADMIN_REVOKED
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     ENUMS
+═══════════════════════════════════════════════════════════════ -->
+<div class="section" id="enums">
+  <div class="section-header">
+    <div class="section-stripe" style="background:var(--muted)"></div>
+    <h3>PostgreSQL Enums</h3>
+    <span class="badge" style="background:rgba(148,163,184,.15);color:var(--muted)">9 types</span>
+  </div>
+  <div class="enum-grid">
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">tenant_status</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">ACTIVE</span>
+        <span class="enum-val" style="background:rgba(239,68,68,.15);color:#EF4444">SUSPENDED</span>
+      </div>
+      <div class="enum-used">Used by: <code>tenants.status</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">connection_mode</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(59,130,246,.15);color:#60A5FA">USER_LEVEL</span>
+        <span class="enum-val" style="background:rgba(139,92,246,.15);color:#A78BFA">ORG_LEVEL</span>
+      </div>
+      <div class="enum-used">Used by: <code>tenants.default_connection_mode</code>, <code>org_connectors.connection_mode</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">connector_status</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(251,191,36,.15);color:#FBBF24">PENDING_AUTH</span>
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">ACTIVE</span>
+        <span class="enum-val" style="background:rgba(59,130,246,.15);color:#60A5FA">SYNCING</span>
+        <span class="enum-val" style="background:rgba(239,68,68,.15);color:#EF4444">ERROR</span>
+        <span class="enum-val" style="background:rgba(100,116,139,.15);color:#94A3B8">DISCONNECTED</span>
+        <span class="enum-val" style="background:rgba(245,158,11,.15);color:#F59E0B">PAUSED</span>
+      </div>
+      <div class="enum-used">Used by: <code>org_connectors.status</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">sync_frequency</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">HIGHEST</span>
+        <span class="enum-val" style="background:rgba(59,130,246,.15);color:#60A5FA">DAILY</span>
+        <span class="enum-val" style="background:rgba(139,92,246,.15);color:#A78BFA">MONTHLY</span>
+        <span class="enum-val" style="background:rgba(100,116,139,.15);color:#94A3B8">MANUAL</span>
+      </div>
+      <div class="enum-used">Used by: <code>org_connectors.sync_frequency</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">crm_tier</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(251,191,36,.15);color:#FBBF24">enterprise</span>
+        <span class="enum-val" style="background:rgba(59,130,246,.15);color:#60A5FA">mid-market</span>
+        <span class="enum-val" style="background:rgba(139,92,246,.15);color:#A78BFA">specialist</span>
+        <span class="enum-val" style="background:rgba(100,116,139,.15);color:#94A3B8">emerging</span>
+      </div>
+      <div class="enum-used">Used by: <code>connector_catalog.tier</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">assignment_state</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(245,158,11,.15);color:#F59E0B">PENDING</span>
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">ACTIVE</span>
+        <span class="enum-val" style="background:rgba(239,68,68,.15);color:#EF4444">SUSPENDED</span>
+        <span class="enum-val" style="background:rgba(100,116,139,.15);color:#94A3B8">REVOKED</span>
+      </div>
+      <div class="enum-used">Used by: <code>tenant_admins.state</code>, <code>org_admins.state</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">ims_role</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(251,191,36,.15);color:#FBBF24">TENANT_OWNER</span>
+        <span class="enum-val" style="background:rgba(59,130,246,.15);color:#60A5FA">TENANT_ADMIN</span>
+        <span class="enum-val" style="background:rgba(139,92,246,.15);color:#A78BFA">ORG_ADMIN</span>
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">ORG_USER</span>
+      </div>
+      <div class="enum-used">Used by: <code>role_maps.default_role</code>, <code>assignment_audits.role</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">user_connection_status</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">ACTIVE</span>
+        <span class="enum-val" style="background:rgba(245,158,11,.15);color:#F59E0B">EXPIRED</span>
+        <span class="enum-val" style="background:rgba(100,116,139,.15);color:#94A3B8">REVOKED</span>
+      </div>
+      <div class="enum-used">Used by: <code>user_connections.status</code></div>
+    </div>
+
+    <div class="enum-card">
+      <div class="enum-head"><span class="enum-name">webhook_delivery_status</span></div>
+      <div class="enum-vals">
+        <span class="enum-val" style="background:rgba(245,158,11,.15);color:#F59E0B">PENDING</span>
+        <span class="enum-val" style="background:rgba(16,185,129,.15);color:#10B981">DELIVERED</span>
+        <span class="enum-val" style="background:rgba(239,68,68,.15);color:#EF4444">FAILED</span>
+        <span class="enum-val" style="background:rgba(100,116,139,.15);color:#94A3B8">DEAD_LETTER</span>
+      </div>
+      <div class="enum-used">Used by: <code>webhook_deliveries.status</code></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     CONSTRAINTS & INDEXES
+═══════════════════════════════════════════════════════════════ -->
+<div class="section" id="constraints">
+  <div class="section-header">
+    <div class="section-stripe" style="background:var(--muted)"></div>
+    <h3>Constraints &amp; Recommended Indexes</h3>
+  </div>
+
+  <p style="color:var(--muted);margin-bottom:20px">Unique constraints enforced at DB level. Indexes are recommended additions not yet in schema migrations.</p>
+
+  <table class="ref-table" style="margin-bottom:32px">
+    <thead><tr><th>Table</th><th>Constraint Name</th><th>Columns</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td><code>orgs</code></td><td><code>uq_org_external</code></td><td><code>(tenant_id, external_org_id)</code></td><td>UNIQUE</td></tr>
+      <tr><td><code>org_connectors</code></td><td>—</td><td><code>id</code></td><td>PRIMARY KEY</td></tr>
+      <tr><td><code>field_maps</code></td><td><code>uq_field_map_connector</code></td><td><code>(org_id, connector_id)</code></td><td>UNIQUE</td></tr>
+      <tr><td><code>user_connections</code></td><td><code>uq_user_connection</code></td><td><code>(ims_user_id, crm_slug)</code></td><td>UNIQUE</td></tr>
+      <tr><td><code>stored_manifests</code></td><td><code>uq_manifest_version</code></td><td><code>(org_id, document_id, version)</code></td><td>UNIQUE</td></tr>
+      <tr><td><code>role_maps</code></td><td>—</td><td><code>tenant_id</code></td><td>PK + FK (1:1 with tenants)</td></tr>
+    </tbody>
+  </table>
+
+  <table class="ref-table">
+    <thead><tr><th>Table</th><th>Index Columns</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td><code>api_keys</code></td><td><code>(prefix, revoked_at)</code></td><td>Fast prefix-scan on auth hot path</td></tr>
+      <tr><td><code>org_connectors</code></td><td><code>(org_id, status)</code></td><td>List active connectors per org</td></tr>
+      <tr><td><code>sync_jobs</code></td><td><code>(connector_id, created_at DESC)</code></td><td>Recent jobs per connector</td></tr>
+      <tr><td><code>resolve_audits</code></td><td><code>(tenant_id, created_at DESC)</code></td><td>Tenant-wide admin audit feed</td></tr>
+      <tr><td><code>resolve_audits</code></td><td><code>(org_id, created_at DESC)</code></td><td>Org-level audit feed</td></tr>
+      <tr><td><code>webhook_deliveries</code></td><td><code>(tenant_id, status, next_retry_at)</code></td><td>Retry queue scan by dispatcher</td></tr>
+      <tr><td><code>user_connections</code></td><td><code>(ims_user_id, status)</code></td><td>Active connection lookup at resolve time</td></tr>
+      <tr><td><code>stored_manifests</code></td><td><code>(org_id, document_id, version DESC)</code></td><td>Latest version lookup</td></tr>
+      <tr><td><code>tenant_admins</code></td><td><code>(tenant_id, state)</code></td><td>List active admins per tenant</td></tr>
+      <tr><td><code>org_admins</code></td><td><code>(org_id, state)</code></td><td>List active admins per org</td></tr>
+    </tbody>
+  </table>
+</div>
+
+</main><!-- /main -->
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'dark',
+  themeVariables: {
+    darkMode: true,
+    background: '#1E293B',
+    primaryColor: '#3B82F6',
+    primaryTextColor: '#E2E8F0',
+    primaryBorderColor: '#334155',
+    lineColor: '#94A3B8',
+    secondaryColor: '#263348',
+    tertiaryColor: '#0F172A'
+  },
+  er: { diagramPadding: 20, layoutDirection: 'TB', minEntityWidth: 100, minEntityHeight: 75, entityPadding: 15 }
+});
+
+// Back-to-top visibility
+window.addEventListener('scroll', () => {
+  document.getElementById('backTop').classList.toggle('visible', window.scrollY > 400);
+});
+
+// Active nav on scroll
+const sections = document.querySelectorAll('[id]');
+const navItems = document.querySelectorAll('.nav-item');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navItems.forEach(n => n.classList.remove('active'));
+      const active = document.querySelector(`.nav-item[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

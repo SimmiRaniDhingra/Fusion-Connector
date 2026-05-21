@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fusion IMS — Database Schema</title>
+<style>
+  :root {
+    --orange: #FF5F00;
+    --orange-light: #fff3ec;
+    --orange-border: #ffd4b8;
+    --slate-900: #0f172a;
+    --slate-800: #1e293b;
+    --slate-700: #334155;
+    --slate-600: #475569;
+    --slate-400: #94a3b8;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+    --slate-50:  #f8fafc;
+
+    --domain-tenant:     #3b82f6;
+    --domain-org:        #8b5cf6;
+    --domain-connector:  #f59e0b;
+    --domain-fieldmap:   #10b981;
+    --domain-document:   #ef4444;
+    --domain-writeback:  #ec4899;
+    --domain-audit:      #6366f1;
+    --domain-analytics:  #14b8a6;
+    --domain-rolemap:    #84cc16;
+    --domain-sync:       #f97316;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--slate-50);
+    color: var(--slate-800);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* ── Header ── */
+  .site-header {
+    background: var(--slate-900);
+    color: white;
+    padding: 28px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,.35);
+  }
+  .site-header .logo { display: flex; align-items: center; gap: 12px; }
+  .site-header .logo-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--orange);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: white; letter-spacing: -1px;
+  }
+  .site-header h1 { font-size: 20px; font-weight: 700; }
+  .site-header p  { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .site-header .meta { text-align: right; font-size: 11px; color: #94a3b8; }
+  .site-header .meta span { color: var(--orange); font-weight: 600; }
+
+  /* ── Layout ── */
+  .wrapper { display: flex; min-height: calc(100vh - 88px); }
+
+  /* ── Sidebar / TOC ── */
+  .toc {
+    width: 260px; min-width: 260px;
+    background: white;
+    border-right: 1px solid var(--slate-200);
+    padding: 24px 0;
+    position: sticky;
+    top: 88px;
+    height: calc(100vh - 88px);
+    overflow-y: auto;
+  }
+  .toc h2 {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .1em; color: var(--slate-400);
+    padding: 0 20px 10px;
+  }
+  .toc-domain { margin-bottom: 4px; }
+  .toc-domain-title {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 20px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--slate-600);
+    cursor: pointer;
+  }
+  .toc-dot {
+    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  }
+  .toc a {
+    display: block; padding: 4px 20px 4px 36px;
+    color: var(--slate-600); text-decoration: none; font-size: 12px;
+    border-left: 2px solid transparent; margin-left: 0;
+    transition: all .15s;
+  }
+  .toc a:hover { color: var(--orange); background: var(--orange-light); }
+  .toc-stats {
+    padding: 16px 20px; margin-top: 8px;
+    border-top: 1px solid var(--slate-200);
+    font-size: 11px; color: var(--slate-400);
+  }
+  .toc-stats strong { color: var(--slate-700); display: block; margin-bottom: 4px; }
+
+  /* ── Main content ── */
+  .main { flex: 1; padding: 40px 48px 80px; max-width: 1200px; }
+
+  /* ── Summary cards ── */
+  .summary-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-bottom: 48px;
+  }
+  .summary-card {
+    background: white; border: 1px solid var(--slate-200);
+    border-radius: 12px; padding: 20px;
+  }
+  .summary-card .num {
+    font-size: 32px; font-weight: 800; color: var(--orange); line-height: 1;
+  }
+  .summary-card .label {
+    font-size: 12px; color: var(--slate-500); margin-top: 4px; font-weight: 500;
+  }
+
+  /* ── Legend ── */
+  .legend {
+    background: white; border: 1px solid var(--slate-200);
+    border-radius: 12px; padding: 20px 24px; margin-bottom: 40px;
+  }
+  .legend h3 { font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+  .legend-items { display: flex; flex-wrap: wrap; gap: 10px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600;
+    background: var(--slate-50); border: 1px solid var(--slate-200);
+    border-radius: 20px; padding: 4px 10px;
+  }
+
+  /* ── Section ── */
+  .section { margin-bottom: 56px; }
+  .section-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px; padding-bottom: 12px;
+    border-bottom: 2px solid var(--slate-200);
+  }
+  .section-badge {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+  .section-header h2 { font-size: 18px; font-weight: 800; color: var(--slate-900); }
+  .section-header .section-desc { font-size: 12px; color: var(--slate-500); margin-left: 4px; }
+
+  /* ── Table block ── */
+  .table-block {
+    background: white; border: 1px solid var(--slate-200);
+    border-radius: 12px; overflow: hidden; margin-bottom: 24px;
+  }
+  .table-block-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--slate-100);
+  }
+  .table-name {
+    font-family: 'Courier New', monospace;
+    font-size: 14px; font-weight: 700; color: var(--slate-900);
+  }
+  .table-desc { font-size: 11px; color: var(--slate-500); margin-top: 1px; }
+  .table-pills { display: flex; gap: 6px; align-items: center; }
+  .pill {
+    font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; border: 1px solid;
+  }
+  .pill-new    { color: #059669; background: #ecfdf5; border-color: #a7f3d0; }
+  .pill-exists { color: #6366f1; background: #eef2ff; border-color: #c7d2fe; }
+  .pill-count  { color: var(--slate-600); background: var(--slate-100); border-color: var(--slate-200); }
+
+  /* ── Schema table ── */
+  .schema-table { width: 100%; border-collapse: collapse; }
+  .schema-table thead tr { background: var(--slate-50); }
+  .schema-table th {
+    text-align: left; padding: 8px 16px;
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--slate-500);
+    border-bottom: 1px solid var(--slate-100);
+  }
+  .schema-table td {
+    padding: 8px 16px; border-bottom: 1px solid var(--slate-50);
+    vertical-align: top;
+  }
+  .schema-table tbody tr:last-child td { border-bottom: none; }
+  .schema-table tbody tr:hover td { background: var(--slate-50); }
+
+  .col-name {
+    font-family: 'Courier New', monospace;
+    font-size: 12px; color: var(--slate-900); font-weight: 600;
+  }
+  .col-pk   { color: var(--orange); }
+  .col-fk   { color: #3b82f6; }
+  .col-type {
+    font-family: 'Courier New', monospace;
+    font-size: 11px; color: #7c3aed;
+  }
+  .col-constraint { font-size: 11px; color: var(--slate-500); }
+  .col-desc { font-size: 11px; color: var(--slate-600); max-width: 340px; }
+
+  .tag {
+    display: inline-block; font-size: 9px; font-weight: 700;
+    padding: 1px 5px; border-radius: 3px; margin-right: 3px;
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .tag-pk   { background: #fff3ec; color: var(--orange); border: 1px solid var(--orange-border); }
+  .tag-fk   { background: #eff6ff; color: #3b82f6; border: 1px solid #bfdbfe; }
+  .tag-nn   { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+  .tag-uq   { background: #fdf4ff; color: #9333ea; border: 1px solid #e9d5ff; }
+  .tag-idx  { background: #fff7ed; color: #ea580c; border: 1px solid #fed7aa; }
+  .tag-def  { background: #f0f9ff; color: #0284c7; border: 1px solid #bae6fd; }
+  .tag-enum { background: #fefce8; color: #ca8a04; border: 1px solid #fde68a; }
+
+  /* ── Relationships ── */
+  .rel-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .rel-card {
+    background: white; border: 1px solid var(--slate-200);
+    border-radius: 10px; padding: 14px 16px;
+  }
+  .rel-card code {
+    font-family: 'Courier New', monospace; font-size: 11px;
+  }
+  .rel-line {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 6px; color: var(--slate-600); font-size: 12px;
+  }
+  .rel-arrow { color: var(--slate-400); font-size: 16px; }
+  .rel-type-badge {
+    font-size: 9px; font-weight: 700; padding: 1px 6px;
+    border-radius: 3px; background: var(--slate-100);
+    color: var(--slate-600); text-transform: uppercase;
+  }
+
+  /* ── Enum section ── */
+  .enum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .enum-card {
+    background: white; border: 1px solid var(--slate-200);
+    border-radius: 10px; padding: 16px;
+  }
+  .enum-card h4 {
+    font-family: 'Courier New', monospace; font-size: 13px;
+    font-weight: 700; color: var(--slate-900); margin-bottom: 10px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--slate-100);
+  }
+  .enum-values { display: flex; flex-wrap: wrap; gap: 6px; }
+  .enum-val {
+    font-family: 'Courier New', monospace; font-size: 11px;
+    background: #fefce8; color: #92400e;
+    border: 1px solid #fde68a; border-radius: 4px;
+    padding: 2px 7px;
+  }
+
+  /* ── Index section ── */
+  .idx-table { width: 100%; border-collapse: collapse; }
+  .idx-table th, .idx-table td {
+    text-align: left; padding: 8px 14px;
+    border-bottom: 1px solid var(--slate-100);
+    font-size: 12px;
+  }
+  .idx-table th {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--slate-500);
+    background: var(--slate-50);
+  }
+  .idx-table code { font-family: 'Courier New', monospace; font-size: 11px; }
+
+  /* ── Print ── */
+  @media print {
+    .toc { display: none; }
+    .site-header { position: relative; }
+    .main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ HEADER ═══════════════════════════ -->
+<header class="site-header">
+  <div class="logo">
+    <div class="logo-icon">F</div>
+    <div>
+      <h1>Fusion IMS — Database Schema</h1>
+      <p>CRM Connector Platform · PostgreSQL · All Tables &amp; Relationships</p>
+    </div>
+  </div>
+  <div class="meta">
+    Version <span>2.0</span> &nbsp;·&nbsp; Tickets FSP-5036 → FSP-5404<br>
+    15 Tables &nbsp;·&nbsp; 11 Enums &nbsp;·&nbsp; 28 Indexes
+  </div>
+</header>
+
+<div class="wrapper">
+
+<!-- ═══════════════════════════ SIDEBAR TOC ═══════════════════════════ -->
+<nav class="toc">
+  <h2>Table of Contents</h2>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-tenant)"></span>Tenant Layer</div>
+    <a href="#tenants">tenants</a>
+    <a href="#api_keys">api_keys</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-org)"></span>Organization Layer</div>
+    <a href="#orgs">orgs</a>
+    <a href="#admins">admins</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-connector)"></span>Connector Layer</div>
+    <a href="#connector_catalog">connector_catalog</a>
+    <a href="#org_connectors">org_connectors</a>
+    <a href="#user_crm_connections">user_crm_connections</a>
+    <a href="#sync_jobs">sync_jobs</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-fieldmap)"></span>Field Mapping Layer</div>
+    <a href="#field_maps">field_maps</a>
+    <a href="#field_map_versions">field_map_versions</a>
+    <a href="#field_map_entries">field_map_entries</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-rolemap)"></span>Role &amp; Access</div>
+    <a href="#role_maps">role_maps</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-document)"></span>Document Layer</div>
+    <a href="#document_manifests">document_manifests</a>
+    <a href="#document_manifest_fields">document_manifest_fields</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-writeback)"></span>Write-back Layer</div>
+    <a href="#writeback_events">writeback_events</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-audit)"></span>Audit &amp; Events</div>
+    <a href="#resolve_audits">resolve_audits</a>
+    <a href="#connector_events">connector_events</a>
+  </div>
+
+  <div class="toc-domain">
+    <div class="toc-domain-title"><span class="toc-dot" style="background:var(--domain-analytics)"></span>Analytics</div>
+    <a href="#metric_snapshots">metric_snapshots</a>
+  </div>
+
+  <div class="toc-stats">
+    <strong>Schema Stats</strong>
+    16 Tables &nbsp;·&nbsp; 11 Enums<br>
+    6 Existing &nbsp;·&nbsp; 10 New<br>
+    Covers FSP-5036 → FSP-5404
+  </div>
+</nav>
+
+<!-- ═══════════════════════════ MAIN ═══════════════════════════ -->
+<main class="main">
+
+  <!-- Summary -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="num">16</div>
+      <div class="label">Total Tables</div>
+    </div>
+    <div class="summary-card">
+      <div class="num">11</div>
+      <div class="label">PostgreSQL Enums</div>
+    </div>
+    <div class="summary-card">
+      <div class="num">10</div>
+      <div class="label">New Tables (FSP-5395–5404)</div>
+    </div>
+    <div class="summary-card">
+      <div class="num">21</div>
+      <div class="label">CRM Platforms Supported</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <h3>Domain Colour Legend</h3>
+    <div class="legend-items">
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-tenant)"></span>Tenant Layer</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-org)"></span>Organisation Layer</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-connector)"></span>Connector Layer</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-fieldmap)"></span>Field Mapping</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-rolemap)"></span>Role &amp; Access</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-document)"></span>Document Layer</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-writeback)"></span>Write-back</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-audit)"></span>Audit &amp; Events</div>
+      <div class="legend-item"><span class="toc-dot" style="background:var(--domain-analytics)"></span>Analytics</div>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 1 — TENANT ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-tenant)"></span>
+      <h2>Tenant Layer</h2>
+      <span class="section-desc">— IMS top-level accounts (Foxit, etc.) and their API credentials</span>
+    </div>
+
+    <!-- tenants -->
+    <div class="table-block" id="tenants">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">tenants</div>
+          <div class="table-desc">Top-level company accounts using Fusion IMS. Each tenant (e.g. Foxit) gets a Tenant ID and API Key. Covers FSP-5391.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">12 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr>
+          <th>Column</th><th>Type</th><th>Constraints</th><th>Description</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed ID: <code>tenant_abc123</code></td></tr>
+          <tr><td><span class="col-name">name</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Display name of the tenant company</td></tr>
+          <tr><td><span class="col-name">contact_email</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Primary contact email for the tenant</td></tr>
+          <tr><td><span class="col-name">webhook_url</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">IMS posts document/connector events to this URL</td></tr>
+          <tr><td><span class="col-name">webhook_secret_hash</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Argon2id hash of webhook signing secret; never stored in plaintext</td></tr>
+          <tr><td><span class="col-name">allowed_origins</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">Array of origins permitted to embed IMS components</td></tr>
+          <tr><td><span class="col-name">allowed_crm_slugs</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">CRM slugs this tenant is licensed to use</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">tenant_status</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'ACTIVE'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">ACTIVE = full access · SUSPENDED = all API blocked. FSP-5391.</td></tr>
+          <tr><td><span class="col-name">default_connection_mode</span></td><td><span class="col-type">connection_mode</span></td><td>NULLABLE <span class="tag tag-enum">ENUM</span></td><td class="col-desc">Default mode for new connectors; overridable per connector. FSP-5391.</td></tr>
+          <tr><td><span class="col-name">owner_user_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Set after first admin is created</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- api_keys -->
+    <div class="table-block" id="api_keys">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">api_keys</div>
+          <div class="table-desc">Hashed API keys issued to tenants for authenticating all IMS API calls. Supports key rotation. Covers FSP-5393.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">7 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed ID: <code>apikey_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Owner tenant</td></tr>
+          <tr><td><span class="col-name">key_hash</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Scrypt hash of the raw API key; plaintext never stored</td></tr>
+          <tr><td><span class="col-name">prefix</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">First 8 chars of raw key for identification: <code>ims_live</code></td></tr>
+          <tr><td><span class="col-name">last_used_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">Last successful auth timestamp</td></tr>
+          <tr><td><span class="col-name">revoked_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">Set on key rotation; NULL = active</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 2 — ORGANISATION ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-org)"></span>
+      <h2>Organisation Layer</h2>
+      <span class="section-desc">— Tenant's customers (e.g. TechCorp) and admin users</span>
+    </div>
+
+    <!-- orgs -->
+    <div class="table-block" id="orgs">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">orgs</div>
+          <div class="table-desc">Organisations under a tenant. TechCorp is an org under Foxit. External org ID maps to the tenant's own customer ID. Covers FSP-5391.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">8 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed ID: <code>org_xyz789</code></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Parent tenant</td></tr>
+          <tr><td><span class="col-name">external_org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Tenant's own customer ID (e.g. <code>testbed-happy</code>); unique per tenant</td></tr>
+          <tr><td><span class="col-name">name</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Display name of the organisation</td></tr>
+          <tr><td><span class="col-name">connector_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Denormalised count of active connectors</td></tr>
+          <tr><td><span class="col-name">active_user_connection_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Count of active User Level CRM connections</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- admins -->
+    <div class="table-block" id="admins">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">admins</div>
+          <div class="table-desc">Admin users for a tenant. These are the Foxit staff who log into the Tenant Admin Portal. Covers FSP-5390.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">7 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed ID: <code>admin_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Tenant this admin belongs to</td></tr>
+          <tr><td><span class="col-name">external_user_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Tenant's own user ID for this admin</td></tr>
+          <tr><td><span class="col-name">email</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Admin login email</td></tr>
+          <tr><td><span class="col-name">role</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">IMS role: TENANT_ADMIN or ORG_ADMIN</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 3 — CONNECTORS ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-connector)"></span>
+      <h2>Connector Layer</h2>
+      <span class="section-desc">— CRM catalog, enabled connectors per org, individual user connections, sync jobs</span>
+    </div>
+
+    <!-- connector_catalog -->
+    <div class="table-block" id="connector_catalog">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">connector_catalog</div>
+          <div class="table-desc">Static catalog of all 21 CRM platforms. Seeded once; read-only at runtime. Covers FSP-5036, FSP-5399, FSP-5400, FSP-5401.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing · Seeded</span>
+          <span class="pill pill-count">8 cols · 21 rows</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">crm_slug</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc"><code>salesforce</code>, <code>hubspot</code>, <code>pipedrive</code>, etc.</td></tr>
+          <tr><td><span class="col-name">crm_name</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Human-readable name shown in UI: "Salesforce"</td></tr>
+          <tr><td><span class="col-name">logo_url</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">CDN URL for connector logo</td></tr>
+          <tr><td><span class="col-name">tier</span></td><td><span class="col-type">crm_tier</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">enterprise · mid-market · specialist · emerging</td></tr>
+          <tr><td><span class="col-name">supported_objects</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">Array: ["Contact","Account","Opportunity","Lead",…]</td></tr>
+          <tr><td><span class="col-name">supported_operations</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">["read","write"] or ["read"] for read-only CRMs</td></tr>
+          <tr><td><span class="col-name">auth_method</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'oauth2'</span></td><td class="col-desc"><code>oauth2</code> or <code>api_key</code> (Vtiger, Affinity)</td></tr>
+          <tr><td><span class="col-name">is_active</span></td><td><span class="col-type">BOOLEAN</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT true</span></td><td class="col-desc">Soft-disable a CRM without deleting catalog entry</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- org_connectors -->
+    <div class="table-block" id="org_connectors">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">org_connectors</div>
+          <div class="table-desc">Live CRM connector record per org. One row per org × CRM. Admin enables; IMS manages auth and sync state. Covers FSP-5036, FSP-5389, FSP-5390.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">17 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>conn_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Organisation this connector belongs to</td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Parent tenant (denormalised for query performance)</td></tr>
+          <tr><td><span class="col-name col-fk">crm_slug</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → connector_catalog</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Which CRM platform</td></tr>
+          <tr><td><span class="col-name">connection_mode</span></td><td><span class="col-type">connection_mode</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">USER_LEVEL = each user connects own account · ORG_LEVEL = shared account</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">connector_status</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'PENDING_AUTH'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">PENDING_AUTH · ACTIVE · SYNCING · ERROR · DISCONNECTED · PAUSED</td></tr>
+          <tr><td><span class="col-name">enabled_objects</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">Subset of catalog's supported_objects admin has enabled</td></tr>
+          <tr><td><span class="col-name">sync_frequency</span></td><td><span class="col-type">sync_frequency</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'DAILY'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">HIGHEST · DAILY · MONTHLY · MANUAL. FSP-5389.</td></tr>
+          <tr><td><span class="col-name">allowed_roles</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">External role names allowed to use this connector</td></tr>
+          <tr><td><span class="col-name">writeback_enabled</span></td><td><span class="col-type">BOOLEAN</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT true</span></td><td class="col-desc">If false, write-back events are skipped for this connector. FSP-5398.</td></tr>
+          <tr><td><span class="col-name">merge_account_token_kid</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">KMS key ID for the encrypted Merge account token (Org Level)</td></tr>
+          <tr><td><span class="col-name">merge_account_token_ciphertext</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Encrypted Merge account token (Org Level)</td></tr>
+          <tr><td><span class="col-name">merge_linked_account_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Merge's linked account reference ID</td></tr>
+          <tr><td><span class="col-name">last_sync_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">Timestamp of most recent successful sync</td></tr>
+          <tr><td><span class="col-name">last_sync_error</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Error message from most recent failed sync</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- user_crm_connections -->
+    <div class="table-block" id="user_crm_connections">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">user_crm_connections</div>
+          <div class="table-desc">Individual user's personal CRM connection for USER_LEVEL connectors. Sarah's Salesforce is separate from John's. Covers FSP-5392.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-new">New</span>
+          <span class="pill pill-count">13 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>uconn_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">org_connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Parent org connector this user connection belongs to</td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Organisation (denormalised for query performance)</td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Tenant (denormalised)</td></tr>
+          <tr><td><span class="col-name">external_user_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Foxit's own user ID (e.g. Sarah's user ID in Foxit)</td></tr>
+          <tr><td><span class="col-name">crm_slug</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Which CRM the user connected to</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">user_connection_status</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'PENDING_AUTH'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">PENDING_AUTH · ACTIVE · ERROR · DISCONNECTED</td></tr>
+          <tr><td><span class="col-name">merge_account_token_kid</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">KMS key ID for user's encrypted Merge token</td></tr>
+          <tr><td><span class="col-name">merge_account_token_ciphertext</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Encrypted Merge account token for this user</td></tr>
+          <tr><td><span class="col-name">merge_linked_account_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Merge's reference for this user's linked account</td></tr>
+          <tr><td><span class="col-name">error_message</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Last auth or sync error for this user's connection</td></tr>
+          <tr><td><span class="col-name">connected_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">When OAuth was last successfully completed</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- sync_jobs -->
+    <div class="table-block" id="sync_jobs">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">sync_jobs</div>
+          <div class="table-desc">Tracks each CRM data sync run — manual or scheduled. Covers FSP-5389 (connector settings), FSP-5404 (audit trail).</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">11 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>sync_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Which connector triggered this sync</td></tr>
+          <tr><td><span class="col-name">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Organisation (denormalised)</td></tr>
+          <tr><td><span class="col-name">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Tenant (denormalised)</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'QUEUED'</span></td><td class="col-desc">QUEUED · RUNNING · DONE · FAILED</td></tr>
+          <tr><td><span class="col-name">triggered_by</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'manual'</span></td><td class="col-desc">manual · schedule · webhook</td></tr>
+          <tr><td><span class="col-name">records_synced</span></td><td><span class="col-type">INTEGER</span></td><td>NULLABLE</td><td class="col-desc">Number of CRM records pulled in this sync</td></tr>
+          <tr><td><span class="col-name">started_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">When the sync worker picked up the job</td></tr>
+          <tr><td><span class="col-name">completed_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">When the sync finished (success or failure)</td></tr>
+          <tr><td><span class="col-name">error_message</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Error details if status = FAILED</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 4 — FIELD MAPPING ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-fieldmap)"></span>
+      <h2>Field Mapping Layer</h2>
+      <span class="section-desc">— Admin defines which CRM fields appear in documents with full version history</span>
+    </div>
+
+    <div class="table-block" id="field_maps">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">field_maps</div>
+          <div class="table-desc">Header record for one org × connector field map. Points to the current active version. Covers FSP-5395.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">5 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>fm_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">current_version_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → field_map_versions</span> NULLABLE</td><td class="col-desc">Active version; NULL on initial creation before first save</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-block" id="field_map_versions">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">field_map_versions</div>
+          <div class="table-desc">Each save of a field map creates a new version. Supports full rollback. Covers FSP-5395.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">6 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>fmv_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">field_map_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → field_maps</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">version_number</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Sequential: 1, 2, 3… increments on every save</td></tr>
+          <tr><td><span class="col-name">entry_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Number of field entries in this version</td></tr>
+          <tr><td><span class="col-name">created_by</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Admin user ID who saved this version</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-block" id="field_map_entries">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">field_map_entries</div>
+          <div class="table-desc">Individual field definitions within a version. Each entry defines one CRM → document field mapping. Covers FSP-5395, FSP-5396.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">11 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">field_map_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → field_maps</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">version_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → field_map_versions</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc">Which version this entry belongs to</td></tr>
+          <tr><td><span class="col-name">field_key</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Internal identifier: <code>contact_first_name</code></td></tr>
+          <tr><td><span class="col-name">object_type</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Contact · Account · Opportunity · Lead</td></tr>
+          <tr><td><span class="col-name">merge_field_path</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Merge API path to value: <code>first_name</code>, <code>amount</code></td></tr>
+          <tr><td><span class="col-name">display_label</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">What users see in document editor: "Client First Name"</td></tr>
+          <tr><td><span class="col-name">fallback_value</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Value to use if CRM field resolves to null</td></tr>
+          <tr><td><span class="col-name">visible</span></td><td><span class="col-type">BOOLEAN</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT true</span></td><td class="col-desc">False = hidden from document editor</td></tr>
+          <tr><td><span class="col-name">required</span></td><td><span class="col-type">BOOLEAN</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT false</span></td><td class="col-desc">True = warn at send if this field resolves to null</td></tr>
+          <tr><td><span class="col-name">sort_order</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Display order in the field panel</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 5 — ROLE MAP ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-rolemap)"></span>
+      <h2>Role &amp; Access Layer</h2>
+      <span class="section-desc">— Maps tenant's own role names to IMS permission levels (RBAC). Covers FSP-5403.</span>
+    </div>
+
+    <div class="table-block" id="role_maps">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">role_maps</div>
+          <div class="table-desc">One role map per tenant. Defines how external roles ("account_executive") map to IMS roles (ORG_USER). Covers FSP-5392, FSP-5403.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">6 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span> <span class="tag tag-uq">UNIQUE</span> CASCADE DELETE</td><td class="col-desc">One role map per tenant</td></tr>
+          <tr><td><span class="col-name">mappings</span></td><td><span class="col-type">JSONB</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT []</span></td><td class="col-desc">Array: <code>[{externalRole: "it_admin", imsRole: "ORG_ADMIN"}]</code></td></tr>
+          <tr><td><span class="col-name">default_role</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'ORG_USER'</span></td><td class="col-desc">Fallback IMS role for unmapped external roles</td></tr>
+          <tr><td><span class="col-name">allow_org_admin_self_assign</span></td><td><span class="col-type">BOOLEAN</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT false</span></td><td class="col-desc">If true, users can self-promote to ORG_ADMIN</td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 6 — DOCUMENT LAYER ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-document)"></span>
+      <h2>Document Layer</h2>
+      <span class="section-desc">— Document manifests with CRM field placements and resolve results. Covers FSP-5396, FSP-5397.</span>
+    </div>
+
+    <div class="table-block" id="document_manifests">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">document_manifests</div>
+          <div class="table-desc">One row per document that has CRM field placeholders. Created when a user places the first field. Covers FSP-5396, FSP-5397.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-new">New</span>
+          <span class="pill pill-count">8 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>manifest_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">external_document_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Foxit eSign's own document ID</td></tr>
+          <tr><td><span class="col-name">external_user_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">The user (Sarah) who created the document</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">manifest_status</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'DRAFT'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">DRAFT · SENT · RESOLVED · PARTIAL · FAILED</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-block" id="document_manifest_fields">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">document_manifest_fields</div>
+          <div class="table-desc">Each CRM field placeholder placed on a document page. Stores position and resolved value after send. Covers FSP-5396, FSP-5397.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-new">New</span>
+          <span class="pill pill-count">14 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">manifest_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → document_manifests</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Which CRM connector this field comes from</td></tr>
+          <tr><td><span class="col-name">field_key</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">References field_map_entries.field_key</td></tr>
+          <tr><td><span class="col-name">crm_slug</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Denormalised for resolve routing</td></tr>
+          <tr><td><span class="col-name">page_number</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Document page (1-based)</td></tr>
+          <tr><td><span class="col-name">x_position</span></td><td><span class="col-type">FLOAT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Horizontal position on page (percentage or pt)</td></tr>
+          <tr><td><span class="col-name">y_position</span></td><td><span class="col-type">FLOAT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Vertical position on page</td></tr>
+          <tr><td><span class="col-name">width</span></td><td><span class="col-type">FLOAT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Placeholder width</td></tr>
+          <tr><td><span class="col-name">height</span></td><td><span class="col-type">FLOAT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Placeholder height</td></tr>
+          <tr><td><span class="col-name">resolved_value</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Filled at send time by IMS resolve. NULL until resolved.</td></tr>
+          <tr><td><span class="col-name">resolution_status</span></td><td><span class="col-type">field_resolution_status</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'PENDING'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">PENDING · RESOLVED · FALLBACK · FAILED</td></tr>
+          <tr><td><span class="col-name">resolution_reason</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Failure reason: <code>not_connected</code> · <code>field_not_found</code> · <code>crm_error</code></td></tr>
+          <tr><td><span class="col-name">resolved_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">Timestamp when this field was resolved</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 7 — WRITE-BACK ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-writeback)"></span>
+      <h2>Write-back Layer</h2>
+      <span class="section-desc">— eSign events pushed back to CRM deal/contact records. Covers FSP-5398.</span>
+    </div>
+
+    <div class="table-block" id="writeback_events">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">writeback_events</div>
+          <div class="table-desc">Every attempt to write a document lifecycle event (sent, signed, completed) back to a CRM record. Includes retry state. Covers FSP-5398, FSP-5402.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-new">New</span>
+          <span class="pill pill-count">16 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>wb_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Which CRM connector to write back to</td></tr>
+          <tr><td><span class="col-name col-fk">manifest_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → document_manifests</span> NULLABLE</td><td class="col-desc">The document that triggered this event</td></tr>
+          <tr><td><span class="col-name">external_document_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Foxit eSign document ID</td></tr>
+          <tr><td><span class="col-name">event_type</span></td><td><span class="col-type">writeback_event_type</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">document_sent · document_viewed · document_signed · document_completed · document_declined</td></tr>
+          <tr><td><span class="col-name">crm_contact_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">CRM-side contact ID (captured at resolve time)</td></tr>
+          <tr><td><span class="col-name">crm_deal_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">CRM-side deal/opportunity ID</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">writeback_status</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 'PENDING'</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">PENDING · SUCCESS · RETRYING · FAILED</td></tr>
+          <tr><td><span class="col-name">attempt_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Number of write attempts so far</td></tr>
+          <tr><td><span class="col-name">last_attempt_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">next_retry_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td>NULLABLE</td><td class="col-desc">Scheduled retry time (exponential backoff: 30s, 2min, 10min)</td></tr>
+          <tr><td><span class="col-name">error_message</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Last error from CRM write attempt</td></tr>
+          <tr><td><span class="col-name">crm_activity_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Activity note ID returned by CRM after successful write</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">updated_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 8 — AUDIT & EVENTS ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-audit)"></span>
+      <h2>Audit &amp; Events Layer</h2>
+      <span class="section-desc">— Immutable audit trail for resolve operations and connector lifecycle events. Covers FSP-5404.</span>
+    </div>
+
+    <div class="table-block" id="resolve_audits">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">resolve_audits</div>
+          <div class="table-desc">Immutable log of every POST /api/v1/manifests/resolve call. Used for SLA reporting, debugging, and the Audit Logs page. Covers FSP-5397, FSP-5404.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-exists">Existing</span>
+          <span class="pill pill-count">12 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc">Prefixed: <code>audit_xxx</code></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">manifest_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → document_manifests</span> NULLABLE</td><td class="col-desc">Document that triggered this resolve (if applicable)</td></tr>
+          <tr><td><span class="col-name col-fk">connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> NULLABLE</td><td class="col-desc">Primary connector used in this resolve</td></tr>
+          <tr><td><span class="col-name">external_user_id</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">End user who triggered the resolve</td></tr>
+          <tr><td><span class="col-name">fields_total</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Total fields in the manifest</td></tr>
+          <tr><td><span class="col-name">fields_resolved</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Fields successfully resolved with a live CRM value</td></tr>
+          <tr><td><span class="col-name">fields_failed</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Fields that could not be resolved</td></tr>
+          <tr><td><span class="col-name">cache_hits</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Fields served from cache (not live CRM fetch)</td></tr>
+          <tr><td><span class="col-name">latency_ms</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">End-to-end resolve latency in milliseconds</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-block" id="connector_events">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">connector_events</div>
+          <div class="table-desc">Activity log per connector — sync runs, auth events, write-back outcomes. Shown in the connector Settings panel. Covers FSP-5389, FSP-5404.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-new">New</span>
+          <span class="pill pill-count">9 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">connector_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → org_connectors</span> <span class="tag tag-nn">NOT NULL</span> CASCADE DELETE</td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Denormalised</td></tr>
+          <tr><td><span class="col-name">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">Denormalised</td></tr>
+          <tr><td><span class="col-name">event_type</span></td><td><span class="col-type">connector_event_type</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-enum">ENUM</span></td><td class="col-desc">sync_started · sync_done · sync_failed · auth_success · auth_failed · auth_expired · writeback_success · writeback_failed · connector_enabled · connector_disabled</td></tr>
+          <tr><td><span class="col-name">status</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">SUCCESS · FAILURE</td></tr>
+          <tr><td><span class="col-name">message</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">Human-readable event description or error message</td></tr>
+          <tr><td><span class="col-name">metadata</span></td><td><span class="col-type">JSONB</span></td><td>NULLABLE</td><td class="col-desc">Extra context: records synced, latency, error code, etc.</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ DOMAIN 9 — ANALYTICS ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-badge" style="background:var(--domain-analytics)"></span>
+      <h2>Analytics Layer</h2>
+      <span class="section-desc">— Daily aggregated metrics for success KPI tracking. Covers FSP-5402.</span>
+    </div>
+
+    <div class="table-block" id="metric_snapshots">
+      <div class="table-block-header">
+        <div>
+          <div class="table-name">metric_snapshots</div>
+          <div class="table-desc">Daily rollup of connector activation, document sends with CRM fields, and write-back events. Powers the FSP-5402 KPI dashboard and success metrics reporting.</div>
+        </div>
+        <div class="table-pills">
+          <span class="pill pill-new">New</span>
+          <span class="pill pill-count">13 cols</span>
+        </div>
+      </div>
+      <table class="schema-table">
+        <thead><tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="col-name col-pk">id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-pk">PK</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">tenant_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → tenants</span> <span class="tag tag-nn">NOT NULL</span></td><td class="col-desc"></td></tr>
+          <tr><td><span class="col-name col-fk">org_id</span></td><td><span class="col-type">TEXT</span></td><td><span class="tag tag-fk">FK → orgs</span> NULLABLE</td><td class="col-desc">NULL = tenant-level aggregate; set = org-level</td></tr>
+          <tr><td><span class="col-name">crm_slug</span></td><td><span class="col-type">TEXT</span></td><td>NULLABLE</td><td class="col-desc">NULL = all connectors; set = per-CRM breakdown</td></tr>
+          <tr><td><span class="col-name">snapshot_date</span></td><td><span class="col-type">DATE</span></td><td><span class="tag tag-nn">NOT NULL</span></td><td class="col-desc">The calendar date this snapshot covers</td></tr>
+          <tr><td><span class="col-name">connectors_activated</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">New connectors enabled on this date. Target: ≥10 in 60 days.</td></tr>
+          <tr><td><span class="col-name">documents_sent_with_crm</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Documents sent with ≥1 CRM field placeholder. Target: ≥5% of all sends.</td></tr>
+          <tr><td><span class="col-name">crm_signer_lookups</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Times a user searched CRM for a signer (FSP-5037)</td></tr>
+          <tr><td><span class="col-name">resolve_success_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Fully resolved manifests</td></tr>
+          <tr><td><span class="col-name">resolve_partial_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Partially resolved manifests (some fields failed)</td></tr>
+          <tr><td><span class="col-name">writeback_success_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Successful CRM write-back events. Target: &gt;500/month by Month 6.</td></tr>
+          <tr><td><span class="col-name">writeback_fail_count</span></td><td><span class="col-type">INTEGER</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT 0</span></td><td class="col-desc">Failed write-back events (after all retries exhausted)</td></tr>
+          <tr><td><span class="col-name">created_at</span></td><td><span class="col-type">TIMESTAMPTZ</span></td><td><span class="tag tag-nn">NOT NULL</span> <span class="tag tag-def">DEFAULT NOW()</span></td><td class="col-desc"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- ════════ ENUMS ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <h2>PostgreSQL Enums</h2>
+      <span class="section-desc">— All CREATE TYPE definitions used across the schema</span>
+    </div>
+    <div class="enum-grid">
+      <div class="enum-card">
+        <h4>tenant_status</h4>
+        <div class="enum-values">
+          <span class="enum-val">ACTIVE</span>
+          <span class="enum-val">SUSPENDED</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>connection_mode</h4>
+        <div class="enum-values">
+          <span class="enum-val">USER_LEVEL</span>
+          <span class="enum-val">ORG_LEVEL</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>connector_status</h4>
+        <div class="enum-values">
+          <span class="enum-val">PENDING_AUTH</span>
+          <span class="enum-val">ACTIVE</span>
+          <span class="enum-val">SYNCING</span>
+          <span class="enum-val">ERROR</span>
+          <span class="enum-val">DISCONNECTED</span>
+          <span class="enum-val">PAUSED</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>user_connection_status</h4>
+        <div class="enum-values">
+          <span class="enum-val">PENDING_AUTH</span>
+          <span class="enum-val">ACTIVE</span>
+          <span class="enum-val">ERROR</span>
+          <span class="enum-val">DISCONNECTED</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>sync_frequency</h4>
+        <div class="enum-values">
+          <span class="enum-val">HIGHEST</span>
+          <span class="enum-val">DAILY</span>
+          <span class="enum-val">MONTHLY</span>
+          <span class="enum-val">MANUAL</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>crm_tier</h4>
+        <div class="enum-values">
+          <span class="enum-val">enterprise</span>
+          <span class="enum-val">mid-market</span>
+          <span class="enum-val">specialist</span>
+          <span class="enum-val">emerging</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>manifest_status</h4>
+        <div class="enum-values">
+          <span class="enum-val">DRAFT</span>
+          <span class="enum-val">SENT</span>
+          <span class="enum-val">RESOLVED</span>
+          <span class="enum-val">PARTIAL</span>
+          <span class="enum-val">FAILED</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>field_resolution_status</h4>
+        <div class="enum-values">
+          <span class="enum-val">PENDING</span>
+          <span class="enum-val">RESOLVED</span>
+          <span class="enum-val">FALLBACK</span>
+          <span class="enum-val">FAILED</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>writeback_event_type</h4>
+        <div class="enum-values">
+          <span class="enum-val">document_sent</span>
+          <span class="enum-val">document_viewed</span>
+          <span class="enum-val">document_signed</span>
+          <span class="enum-val">document_completed</span>
+          <span class="enum-val">document_declined</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>writeback_status</h4>
+        <div class="enum-values">
+          <span class="enum-val">PENDING</span>
+          <span class="enum-val">SUCCESS</span>
+          <span class="enum-val">RETRYING</span>
+          <span class="enum-val">FAILED</span>
+        </div>
+      </div>
+      <div class="enum-card">
+        <h4>connector_event_type</h4>
+        <div class="enum-values">
+          <span class="enum-val">sync_started</span>
+          <span class="enum-val">sync_done</span>
+          <span class="enum-val">sync_failed</span>
+          <span class="enum-val">auth_success</span>
+          <span class="enum-val">auth_failed</span>
+          <span class="enum-val">auth_expired</span>
+          <span class="enum-val">writeback_success</span>
+          <span class="enum-val">writeback_failed</span>
+          <span class="enum-val">connector_enabled</span>
+          <span class="enum-val">connector_disabled</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ════════ RELATIONSHIPS ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Key Relationships</h2>
+      <span class="section-desc">— Foreign key relationships and cardinality across all tables</span>
+    </div>
+    <div class="rel-grid">
+      <div class="rel-card">
+        <code>tenants</code> → <code>orgs</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One tenant has many organisations</div>
+      </div>
+      <div class="rel-card">
+        <code>tenants</code> → <code>api_keys</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One tenant, many keys (rotation history)</div>
+      </div>
+      <div class="rel-card">
+        <code>tenants</code> → <code>role_maps</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : 1</span> One role map per tenant (UNIQUE)</div>
+      </div>
+      <div class="rel-card">
+        <code>orgs</code> → <code>org_connectors</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One org has many active CRM connectors</div>
+      </div>
+      <div class="rel-card">
+        <code>connector_catalog</code> → <code>org_connectors</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One CRM slug used by many org connectors</div>
+      </div>
+      <div class="rel-card">
+        <code>org_connectors</code> → <code>user_crm_connections</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One connector, many user-level connections</div>
+      </div>
+      <div class="rel-card">
+        <code>org_connectors</code> → <code>field_maps</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : 1</span> One field map per org × connector</div>
+      </div>
+      <div class="rel-card">
+        <code>field_maps</code> → <code>field_map_versions</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One map, many versions (immutable history)</div>
+      </div>
+      <div class="rel-card">
+        <code>field_map_versions</code> → <code>field_map_entries</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One version has many field entries</div>
+      </div>
+      <div class="rel-card">
+        <code>orgs</code> → <code>document_manifests</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One org has many documents with CRM fields</div>
+      </div>
+      <div class="rel-card">
+        <code>document_manifests</code> → <code>document_manifest_fields</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One doc manifest has many placed fields</div>
+      </div>
+      <div class="rel-card">
+        <code>document_manifests</code> → <code>writeback_events</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One document triggers many lifecycle write-backs</div>
+      </div>
+      <div class="rel-card">
+        <code>org_connectors</code> → <code>sync_jobs</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One connector has many sync job runs</div>
+      </div>
+      <div class="rel-card">
+        <code>org_connectors</code> → <code>connector_events</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> One connector has a running event log</div>
+      </div>
+      <div class="rel-card">
+        <code>orgs</code> → <code>resolve_audits</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> All resolve calls logged per org</div>
+      </div>
+      <div class="rel-card">
+        <code>tenants</code> → <code>metric_snapshots</code>
+        <div class="rel-line"><span class="rel-arrow">→</span> <span class="rel-type-badge">1 : MANY</span> Daily KPI snapshots per tenant &amp; org</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ════════ INDEXES ════════ -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Recommended Indexes</h2>
+      <span class="section-desc">— Performance indexes for high-frequency query patterns</span>
+    </div>
+    <div class="table-block">
+      <table class="idx-table">
+        <thead><tr><th>Table</th><th>Index</th><th>Columns</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>orgs</code></td><td><code>idx_orgs_tenant</code></td><td>tenant_id</td><td>List all orgs for a tenant</td></tr>
+          <tr><td><code>orgs</code></td><td><code>uq_org_external</code></td><td>(tenant_id, external_org_id)</td><td>Idempotent org registration</td></tr>
+          <tr><td><code>org_connectors</code></td><td><code>idx_org_connectors_org</code></td><td>org_id</td><td>List connectors for an org</td></tr>
+          <tr><td><code>org_connectors</code></td><td><code>idx_org_connectors_tenant</code></td><td>tenant_id</td><td>Tenant-level connector queries</td></tr>
+          <tr><td><code>org_connectors</code></td><td><code>uq_org_crm</code></td><td>(org_id, crm_slug)</td><td>Prevent duplicate connectors per org</td></tr>
+          <tr><td><code>user_crm_connections</code></td><td><code>uq_user_connection</code></td><td>(org_connector_id, external_user_id)</td><td>One connection per user per connector</td></tr>
+          <tr><td><code>user_crm_connections</code></td><td><code>idx_uconn_org</code></td><td>org_id</td><td>List all user connections for an org</td></tr>
+          <tr><td><code>user_crm_connections</code></td><td><code>idx_uconn_user</code></td><td>(external_user_id, tenant_id)</td><td>Resolve which CRMs a user is connected to</td></tr>
+          <tr><td><code>sync_jobs</code></td><td><code>idx_sync_jobs_connector</code></td><td>connector_id</td><td>Sync history per connector</td></tr>
+          <tr><td><code>field_maps</code></td><td><code>uq_field_map</code></td><td>(org_id, connector_id)</td><td>One field map per org × connector</td></tr>
+          <tr><td><code>field_map_entries</code></td><td><code>idx_fme_version</code></td><td>version_id</td><td>Fetch all entries for a version</td></tr>
+          <tr><td><code>document_manifests</code></td><td><code>idx_manifest_org</code></td><td>org_id</td><td>All documents for an org</td></tr>
+          <tr><td><code>document_manifests</code></td><td><code>idx_manifest_ext_doc</code></td><td>external_document_id</td><td>Look up manifest by Foxit doc ID</td></tr>
+          <tr><td><code>document_manifest_fields</code></td><td><code>idx_dmf_manifest</code></td><td>manifest_id</td><td>All fields for a document</td></tr>
+          <tr><td><code>document_manifest_fields</code></td><td><code>idx_dmf_connector</code></td><td>connector_id</td><td>Fields by CRM connector</td></tr>
+          <tr><td><code>writeback_events</code></td><td><code>idx_wb_connector</code></td><td>connector_id</td><td>Write-back history per connector</td></tr>
+          <tr><td><code>writeback_events</code></td><td><code>idx_wb_retry</code></td><td>(status, next_retry_at)</td><td>Retry worker: pick up RETRYING rows due now</td></tr>
+          <tr><td><code>writeback_events</code></td><td><code>idx_wb_manifest</code></td><td>manifest_id</td><td>Write-backs per document</td></tr>
+          <tr><td><code>resolve_audits</code></td><td><code>idx_ra_tenant</code></td><td>tenant_id</td><td>Tenant audit log page</td></tr>
+          <tr><td><code>resolve_audits</code></td><td><code>idx_ra_org</code></td><td>org_id</td><td>Org-filtered audit log</td></tr>
+          <tr><td><code>resolve_audits</code></td><td><code>idx_ra_created</code></td><td>created_at DESC</td><td>Chronological audit log pagination</td></tr>
+          <tr><td><code>connector_events</code></td><td><code>idx_ce_connector</code></td><td>connector_id</td><td>Connector activity panel (last 50 events)</td></tr>
+          <tr><td><code>connector_events</code></td><td><code>idx_ce_created</code></td><td>created_at DESC</td><td>Newest-first ordering</td></tr>
+          <tr><td><code>metric_snapshots</code></td><td><code>uq_metric_snapshot</code></td><td>(tenant_id, org_id, crm_slug, snapshot_date)</td><td>Idempotent daily rollup upsert</td></tr>
+          <tr><td><code>metric_snapshots</code></td><td><code>idx_metric_tenant_date</code></td><td>(tenant_id, snapshot_date DESC)</td><td>KPI dashboard queries by date range</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+</div>
+
+</body>
+</html>

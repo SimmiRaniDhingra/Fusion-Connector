@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Open+Sans:wght@400;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foxit-orange: #FF5F00;
+  --foxit-orange-hover: #E55400;
+  --foxit-light-orange: #FFF0E7;
+  --foxit-shadowberry: #541C59;
+  --foxit-eclipse: #0E0C36;
+  --foxit-eclipse-light: #1A1750;
+}
+
+@layer base {
+  body {
+    font-family: 'Open Sans', Tahoma, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Barlow', sans-serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-foxit-orange text-white font-semibold text-base px-8 py-2 rounded-lg transition-colors duration-150;
+    font-family: 'Open Sans', Tahoma, sans-serif;
+  }
+  .btn-primary:hover {
+    background-color: var(--foxit-orange-hover);
+  }
+
+  .btn-secondary {
+    @apply bg-foxit-eclipse text-white font-semibold text-base px-8 py-2 rounded-lg transition-colors duration-150;
+    font-family: 'Open Sans', Tahoma, sans-serif;
+  }
+  .btn-secondary:hover {
+    background-color: var(--foxit-eclipse-light);
+  }
+
+  .nav-link {
+    @apply block px-3 py-2 rounded-md text-sm font-medium text-gray-300 transition-colors duration-150;
+    font-family: 'Open Sans', Tahoma, sans-serif;
+  }
+  .nav-link:hover {
+    background-color: var(--foxit-eclipse-light);
+    color: #fff;
+  }
+
+  .nav-link-active {
+    @apply block px-3 py-2 rounded-md text-sm font-semibold text-white;
+    background-color: var(--foxit-orange);
+    font-family: 'Open Sans', Tahoma, sans-serif;
+  }
+}
